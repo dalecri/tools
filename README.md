@@ -1,13 +1,16 @@
 # Interactive Tools
 
-Twelve small interactive tools, trackers, and generators in one repo, each in its own folder exactly as published:
+Seventeen small interactive tools, trackers, and generators: thirteen in this repo, each in its own folder exactly as published, plus four guests linking out to their own homes.
 
 `heycristobal.com/tools/<folder>/`
 
 | Tool | Open | About |
 |---|---|---|
+| Impasto Paint Lab | [impasto-paint-lab/](impasto-paint-lab/) | A paint-texture swatch lab: SVG turbulence and diffuse lighting fake real brush-stroke relief, with a copyable CSS snippet. |
 | Iso Pattern Forge | [isopattern/](isopattern/) | A seeded generator of intricate isometric outline patterns to colour in Procreate: four modes, closed ColorDrop-safe regions, a daily seed, and PNG and SVG export. |
 | DREAMLOOP | [dreamloop/](dreamloop/) | A dreamy Strudel step sequencer: extended chords, haze, swing, and a seeded drift melody. |
+| HYPERGRID | [hypergrid/](hypergrid/) | A clip-launching groovebox for sketching hyperpop loops live. |
+| HYPERGRID v2 | [hypergrid-v2/](hypergrid-v2/) | Second build of the clip groovebox, kept for side-by-side testing. |
 | TyQuest Retro | [tyquest/](tyquest/) | A pixel task tracker made for Tyler, with room-code sync. |
 | Paint Pomodoro | [paint-pomodoro/](paint-pomodoro/) | A pomodoro timer inside a natural watercolor studio. |
 | Wordkeep | [castle-wordkeep/](castle-wordkeep/) | A quiet home for writing and words. |
@@ -20,6 +23,15 @@ Twelve small interactive tools, trackers, and generators in one repo, each in it
 
 | Minimal Mood Tracker | [mood-tracker/](mood-tracker/) | A minimal mood tracker. |
 | Rito Text Engine | [rito-text/](rito-text/) | Type any text and get an itsrito-style ASCII banner: block letters with the diagonal % shadow and the pointer scramble. |
+
+Guest tools (own homes, linked from the gallery):
+
+| Tool | Open | About |
+|---|---|---|
+| Pomodoro Terrarium | [pomodoro-terrarium/](https://heycristobal.com/pomodoro-terrarium/) | Grow a voxel garden while you focus. |
+| Prettycode | [nimbus-code-beautifier/](https://heycristobal.com/nimbus-code-beautifier/) | Export beautiful code snippets. |
+| Maple QR | [QR-Code-generator/](https://heycristobal.com/QR-Code-generator/) | Geometric floral QR generator. |
+| Iso Pattern Forge (full Forge) | [procreate-generator/](https://dalecri.github.io/procreate-generator/) | The full Forge in its own repo; the isopattern folder here is the earlier build. |
 
 ## Adding a tool
 
