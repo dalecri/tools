@@ -33,6 +33,7 @@ Guest tools (own homes, linked from the gallery):
 
 ## History
 
+- 2026-12-16: Minimal Mood Tracker archived at [archive/minimal-mood-tracker.html](archive/minimal-mood-tracker.html), card removed from vault Apps; mood-tracker folder kept.
 - 2026-12-16: Impasto Paint Lab and Iso Pattern Forge moved to the Visualizations hub; DREAMLOOP, HYPERGRID and HYPERGRID v2 moved to the vault Music page; Little Folders and Minimal Mood Tracker moved to vault Apps. Folders stay in this repo; only the gallery cards moved.
 
 
