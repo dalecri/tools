@@ -7,7 +7,6 @@ Seventeen small interactive tools, trackers, and generators: thirteen in this re
 | Tool | Open | About |
 |---|---|---|
 | TyQuest Retro | [tyquest/](tyquest/) | A pixel task tracker made for Tyler, with room-code sync. |
-| Paint Pomodoro | [paint-pomodoro/](paint-pomodoro/) | A pomodoro timer inside a natural watercolor studio. |
 | Wordkeep | [castle-wordkeep/](castle-wordkeep/) | A quiet home for writing and words. |
 | Tamagotchi Password Generator | [tamagotchi-password-gen/](tamagotchi-password-gen/) | A password generator raised like a virtual pet. |
 | Password Geode | [password-geode/](password-geode/) | A password strength assay that cracks open a crystal geode. |
@@ -33,6 +32,7 @@ Guest tools (own homes, linked from the gallery):
 
 ## History
 
+- 2026-12-16: Paint Pomodoro moved to vault Apps; folder stays in this repo.
 - 2026-12-16: Minimal Mood Tracker archived at [archive/minimal-mood-tracker.html](archive/minimal-mood-tracker.html), card removed from vault Apps; mood-tracker folder kept.
 - 2026-12-16: Impasto Paint Lab and Iso Pattern Forge moved to the Visualizations hub; DREAMLOOP, HYPERGRID and HYPERGRID v2 moved to the vault Music page; Little Folders and Minimal Mood Tracker moved to vault Apps. Folders stay in this repo; only the gallery cards moved.
 
