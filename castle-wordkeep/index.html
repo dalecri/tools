@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wordkeep</title>
+<meta name="claude:search" content="Wordkeep is a writing app where a pixel-art isometric castle grows from your words. Each sentence lights a window, paragraphs plant gardens, and long pieces spread into islands, lighthouses and stilt huts. A cozy voxel diorama with day, night and snow scenes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -95,6 +96,9 @@ textarea::selection{background:var(--ring);color:var(--text)}
 .keep>button:first-child{flex:1;text-align:left;padding:11px 14px;display:flex;justify-content:space-between;gap:10px;min-width:0}
 .keep .kn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .keep .kw{color:var(--muted);font-size:12px;flex:none}
+.keep .th{width:52px;height:40px;flex:none;border-radius:9px;display:block}
+.keep>button:first-child{align-items:center;padding:8px 12px 8px 8px}
+.keep .kn{flex:1}
 .keep .del{width:34px;height:34px;margin-right:4px;border-radius:50%;color:var(--muted);flex:none}
 .keep .del:hover{color:var(--text);background:var(--ring)}
 .pills{display:flex;flex-wrap:wrap;gap:8px}
@@ -200,6 +204,22 @@ textarea::selection{background:var(--ring);color:var(--text)}
 'use strict';
 const $ = id => document.getElementById(id);
 
+/* ─────────── KNOBS: the easy things to change ─────────── */
+const CONFIG = {
+  islandW: 22, islandD: 18,   // island size in blocks (half-width, half-depth)
+  pondW: 31, pondD: 28,       // the pond around it (Citadel and Abbey)
+  trees: 9,                   // trees scattered on the island
+  growEvery: 150,             // after 1,000 words, a new piece every this many words
+  growMax: 24,                // most extra pieces the realm can add
+  maxBalconies: 6,            // dialogue adds balconies, up to this many
+  maxBells: 4,                // questions add bell towers, up to this many
+  maxLanterns: 30,            // one lantern per day you write in a keep
+  snowOnGround: .5,           // 0 = snow only on roofs, 1 = a fully white island
+  fitBoost: .3,               // bigger = the castle starts larger on screen
+  buildMs: 1100,              // how long a new stage takes to rise
+  turnEvery: 7000             // slow turn: milliseconds between quarter turns
+};
+
 const SAMPLE = `Beyond the last bend in the river, a little island held its breath. There was a house there, or the beginning of one: pale stone, a blue roof, a door left open to the weather. Every evening, someone lit a lamp in the window. Nobody in the village could remember when that had started.
 
 The keeper collected things that other people overlooked. A brass button. A map of a place that did not exist. Letters with no address. He kept them in a room above the water, where the walls smelled faintly of rain and the shelves leaned under the weight of unfinished stories. He was certain that every small thing deserved somewhere to belong.
@@ -226,7 +246,7 @@ const STOP = new Set('there their about would could should which where while the
 /* ─────────── storage (migrates the old single-page save) ─────────── */
 const KEY = 'wordkeep-v3';
 const uid = () => Math.random().toString(36).slice(2, 9);
-const mkPage = (text = '', title = '', style = 'citadel') => ({ id: uid(), title, text, style, updated: Date.now() });
+const mkPage = (text = '', title = '', style = 'citadel') => ({ id: uid(), title, text, style, days: [], updated: Date.now() });
 function load() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(KEY)); } catch {}
@@ -236,7 +256,7 @@ function load() {
     const p = mkPage(typeof old.text === 'string' ? old.text : SAMPLE, '', STYLES[old.style] ? old.style : 'citadel');
     d = { pages: [p], current: p.id, world: 'auto', snow: 'auto', spin: false, turn: 0 };
   }
-  d.pages = d.pages.filter(p => p && typeof p.text === 'string').map(p => ({ ...p, style: STYLES[p.style] ? p.style : 'citadel', title: p.title || '' }));
+  d.pages = d.pages.filter(p => p && typeof p.text === 'string').map(p => ({ ...p, style: STYLES[p.style] ? p.style : 'citadel', title: p.title || '', days: Array.isArray(p.days) ? p.days.filter(d => typeof d === 'string') : [] }));
   if (!d.pages.length) d.pages = [mkPage()];
   if (!d.pages.some(p => p.id === d.current)) d.current = d.pages[0].id;
   if (!['auto', 'moon', 'lamp', 'dawn', 'sun'].includes(d.world)) d.world = 'auto';
@@ -278,27 +298,45 @@ function analyze(text, style) {
   let best = '', n = 1;
   for (const [k, v] of freq) if (v > n || (v === n && best && k.length > best.length && v > 1)) { best = k; n = v; }
   const name = best ? best[0].toUpperCase() + best.slice(1) + ' ' + STYLES[style][1] : STYLES[style][0];
-  return { words: words.length, sentences, paras, level, name };
+  // the shape of the writing: questions, dialogue, and how long the sentences run
+  const questions = sentences.filter(x => /\?["'”’)\]]*$/.test(x.s)).length;
+  const dialogue = (text.match(/[“"][^”"\n]{2,}?[”"]/g) || []).length;
+  const avg = sentences.length ? words.length / sentences.length : 0;
+  const shape = sentences.length < 3 ? 0 : avg > 18 ? 1 : avg < 9 ? -1 : 0;
+  return { words: words.length, sentences, paras, level, name, questions, dialogue, shape };
 }
 
 /* ─────────── the architect: voxels from words ─────────── */
 function noise(x, y, z) { let n = Math.imul(x + 517, 374761393) ^ Math.imul(y + 113, 668265263) ^ Math.imul(z + 991, 1274126177); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; }
 function tint(c, f) { const n = parseInt(c.slice(1), 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.min(255, Math.max(0, Math.round(v * f))).toString(16).padStart(2, '0')).join(''); }
 
-let model = { voxels: [], windows: 0, smoke: null, stats: null };
-function build() {
+let model = { voxels: [], windows: 0, smoke: null, stats: null, grow: 0, growMax: 0, plan: [], days: 0 };
+// every keep gets its own seed from its id, so its castle looks like no other and stays put while you type
+const seedOf = id => { let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) % 9973; };
+const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const GROW_NAMES = { cot: 'a cottage', isle: 'an island and a bridge', light: 'a lighthouse', ihouse: 'an island house', hut: 'a stilt hut', float: 'a floating hut', itower: 'an island tower' };
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+function build(opts = {}) {
   const pg = page(), style = pg.style, world = WORLDS[worldName()], p = world.pal;
   const st = analyze(pg.text, style), level = st.level, words = st.words;
+  const S = seedOf(pg.id), vary = (a, b) => noise(a + S, 91, b - S), sky = style === 'sky';
+  const IW = CONFIG.islandW, ID = CONFIG.islandD, PW = CONFIG.pondW, PD = CONFIG.pondD;
+  // this keep's own look: mirror image or not, roof shade, banner colour (tree spots come later)
+  const flip = vary(1, 1) < .5;
+  const roofF = .86 + vary(4, 5) * .28, R1 = tint(p.roof, roofF), R2 = tint(p.roof2, roofF);
+  const banner = [p.banner, p.fa, p.fb][Math.floor(vary(2, 3) * 3) % 3];
   const m = new Map();
   const key = (x, y, z) => ((x + 128) * 256 + (y + 128)) * 256 + (z + 128);
   let wid = 0, smoke = null;
+  const flatTops = [], balconySpots = [];
   const put = (x, y, z, c, w = -1, kind = 0) => m.set(key(x, y, z), { x, y, z, c, w, kind });
   const del = (x, y, z) => m.delete(key(x, y, z));
   const box = (x, y, z, w, h, d, c) => { for (let a = x; a < x + w; a++) for (let b = y; b < y + h; b++) for (let k = z; k < z + d; k++) put(a, b, k, typeof c === 'function' ? c(a, b, k) : c); };
   const stone = (x, y, z) => tint(y % 5 === 0 ? p.trim : p.stone, .93 + noise(x, y, z) * .12);
   const arch = (x, y, z, w, h) => { for (let i = 0; i < w; i++) for (let j = 0; j < h - Math.abs(i - (w - 1) / 2) * .7; j++) del(x + i, y + j, z); };
   const roof = (x, y, z, w, d, h, chimney) => {
-    for (let j = 0; j < h; j++) { const inset = Math.floor(j * Math.min(w, d) / (h * 2)), a = w - inset * 2, b = d - inset * 2; if (a > 0 && b > 0) box(x + inset, y + j, z + inset, a, 1, b, (j % 3 === 0 ? p.roof2 : p.roof)); }
+    for (let j = 0; j < h; j++) { const inset = Math.floor(j * Math.min(w, d) / (h * 2)), a = w - inset * 2, b = d - inset * 2; if (a > 0 && b > 0) box(x + inset, y + j, z + inset, a, 1, b, (j % 3 === 0 ? R2 : R1)); }
     box(x + Math.floor(w / 2), y + h, z + Math.floor(d / 2), 1, 2, 1, p.trim);
     if (chimney && !smoke) { box(x + 1, y, z + 1, 1, Math.max(3, Math.ceil(h * .6)), 1, p.dark); smoke = [x + 1, y + Math.max(3, Math.ceil(h * .6)), z + 1]; }
   };
@@ -307,63 +345,170 @@ function build() {
     box(x, y, z, w, h, d, stone); box(x - 1, y + h, z - 1, w + 2, 1, d + 2, p.trim);
     roof(x - 1, y + h + 1, z - 1, w + 2, d + 2, spire ? Math.ceil(w * 1.5) : Math.ceil(w * .6), chimney);
     const wy = y + Math.max(2, h - 5);
-    for (let a = 2; a < w - 1; a += 3) { win(x + a, wy, z - 1); win(x + a, wy, z + d); }
-    for (let a = 2; a < d - 1; a += 3) { win(x - 1, wy, z + a); win(x + w, wy, z + a); }
+    for (let a = 2; a < w - 1; a += 3) { win(x + a, wy, z - 1); win(x + a, wy, z + d); balconySpots.push({ x: x + a, y: wy, z: z + d + 1, ax: 'z' }); }
+    for (let a = 2; a < d - 1; a += 3) { win(x - 1, wy, z + a); win(x + w, wy, z + a); balconySpots.push({ x: x + w + 1, y: wy, z: z + a, ax: 'x' }); }
     for (const a of [x, x + w - 1]) for (const b of [z, z + d - 1]) box(a, y, b, 1, h, 1, p.trim);
   };
   const tower = (x, z, r, h, point = true, base = 1) => {
+    if (point) {
+      h += Math.round((vary(x, z) - .5) * 4);                              // each keep's towers differ a little
+      if (st.shape > 0) { h += 4; if (r >= 3) r--; }                       // long sentences: taller, thinner towers
+      else if (st.shape < 0) h = Math.max(6, h - 3);                       // short sentences: stout towers
+    }
     for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.abs(a) === r && Math.abs(b) === r) continue; for (let y = base; y < base + h; y++) put(x + a, y, z + b, stone(x + a, y, z + b)); }
     for (let a = -r - 1; a <= r + 1; a++) for (let b = -r - 1; b <= r + 1; b++) if (Math.abs(a) + Math.abs(b) <= 2 * r + 1) put(x + a, base + h, z + b, p.trim);
-    if (point) { roof(x - r - 1, base + h + 1, z - r - 1, r * 2 + 3, r * 2 + 3, r * 3 + 4); const top = base + h + r * 3 + 5; box(x, top, z, 1, 4, 1, p.trim); box(x + 1, top + 2, z, 3, 2, 1, p.banner); }
-    else { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if ((Math.abs(a) === r || Math.abs(b) === r) && (a + b) % 2 === 0) box(x + a, base + h + 1, z + b, 1, 2, 1, p.trim); }
+    if (point) { roof(x - r - 1, base + h + 1, z - r - 1, r * 2 + 3, r * 2 + 3, r * 3 + 4); const top = base + h + r * 3 + 5; box(x, top, z, 1, 4, 1, p.trim); box(x + 1, top + 2, z, 3, 2, 1, banner); }
+    else { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if ((Math.abs(a) === r || Math.abs(b) === r) && (a + b) % 2 === 0) box(x + a, base + h + 1, z + b, 1, 2, 1, p.trim); flatTops.push({ x, z, y: base + h + 1 }); }
     for (let y = base + 3; y < base + h - 2; y += 5) { win(x, y, z + r + 1); win(x + r + 1, y, z); win(x - r - 1, y, z); win(x, y, z - r - 1); }
   };
   const wall = (x, z, len, axis, h) => { for (let i = 0; i < len; i++) { const a = x + (axis === 'x' ? i : 0), b = z + (axis === 'z' ? i : 0); box(a, 1, b, 1, h, 1, stone); put(a, h + 1, b, p.trim); if (i % 2 === 0) put(a, h + 2, b, p.trim); } };
   const tree = (x, z, s = 1) => { box(x, 1, z, 1, 3 + s, 1, p.trunk); for (let y = 0; y < 4 + s; y++) { const r = Math.max(0, Math.floor((5 + s - y) / 2)); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.abs(a) + Math.abs(b) <= r + 1) put(x + a, y + 3, z + b, tint(p.leaf, .9 + noise(x + a, y, z + b) * .24)); } };
+  const lamp = (x, y, z) => put(x, y, z, p.lit, -1, 4);   // lamps glow at night
 
-  const sky = style === 'sky';
-  // island: shallow above a pond, or a deep floating rock in the sky
-  for (let x = -22; x <= 22; x++) for (let z = -19; z <= 19; z++) {
-    const rr = (x / 22) ** 2 + (z / 18) ** 2;
-    if (rr < .96 + noise(x, 0, z) * .08) {
+  // island: shallow above a pond, or a deep floating rock in the sky (its coastline follows the keep's seed)
+  for (let x = -IW; x <= IW; x++) for (let z = -ID - 1; z <= ID + 1; z++) {
+    const rr = (x / IW) ** 2 + (z / ID) ** 2;
+    if (rr < .96 + noise(x + S, 0, z) * .08) {
       const depth = sky ? 3 + Math.floor((1 - rr) * 16 + noise(x, 2, z) * 4) : 2;
       for (let y = -depth; y <= 0; y++) put(x, y, z, y === 0 ? tint(p.grass, .95 + noise(x, 9, z) * .1) : tint(p.rock, .82 + noise(x, y, z) * .25), -1, y === 0 ? 0 : 3);
-      if (rr > .78 && noise(x, 0, z) > .86) put(x, 1, z, p.rock);
+      if (rr > .78 && noise(x + S, 0, z) > .86) put(x, 1, z, p.rock);
     }
   }
   if (!sky) {
     const ground = new Set(); for (const v of m.values()) if (v.y === 0) ground.add(v.x + ',' + v.z);
-    for (let x = -31; x <= 31; x++) for (let z = -28; z <= 28; z++) {
-      if ((x / 31) ** 2 + (z / 28) ** 2 >= 1 || ground.has(x + ',' + z)) continue;
+    for (let x = -PW; x <= PW; x++) for (let z = -PD; z <= PD; z++) {
+      if ((x / PW) ** 2 + (z / PD) ** 2 >= 1 || ground.has(x + ',' + z)) continue;
       const shore = ground.has((x - 1) + ',' + z) || ground.has((x + 1) + ',' + z) || ground.has(x + ',' + (z - 1)) || ground.has(x + ',' + (z + 1));
       put(x, -1, z, shore ? p.foam : tint(p.water, .96 + noise(x, 5, z) * .08), -1, 2);
       put(x, -2, z, p.rim, -1, 3);
     }
   }
-  [[-16, -9], [-18, 1], [16, -9], [18, 3], [-13, 12], [13, 12], [-18, 8], [17, 9], [4, -14]].forEach(([x, z], i) => tree(x, z, i % 2));
+  // trees in seeded spots, kept out of the castle's footprint, the path and the gardens
+  const tr = rng(S + 1);
+  for (let tries = 0, planted = 0; tries < 500 && planted < CONFIG.trees; tries++) {
+    const x = Math.round((tr() * 2 - 1) * IW * .9), z = Math.round((tr() * 2 - 1) * ID * .9), rr = (x / IW) ** 2 + (z / ID) ** 2;
+    if (rr < .4 || rr > .82) continue;
+    if (Math.abs(x) <= 17 && z >= -11 && z <= 15) continue;
+    if (Math.abs(x) <= 12 && z < -11) continue;
+    tree(x, z, planted % 2); planted++;
+  }
+  // the road, the stone path over the water, and a dock at its end
   box(-3, 1, 7, 7, 1, 16, p.dark);
-  for (let z = 9; z <= 25; z++) { box(-2, 0, z, 5, 1, 1, p.stone); if (z % 3 === 0) { box(-3, 0, z, 1, 2, 1, p.trim); box(3, 0, z, 1, 2, 1, p.trim); } }
-  if (words === 0) { box(-3, 1, -3, 7, 1, 7, p.dark); for (let x = -3; x <= 3; x += 3) box(x, 2, -3, 1, 1, 1, p.trim); }
-  if (words > 0) { hall(-4, 1, -5, 9, 8, Math.min(9, 3 + Math.floor(words / 5)), false, true); arch(-1, 1, 2, 3, 4); box(-1, 1, 3, 3, 1, 2, p.trim); }
-  if (level >= 1) { wall(-10, 9, 21, 'x', 5); arch(-2, 1, 9, 5, 5); tower(-8, 9, 2, 7, false); tower(8, 9, 2, 7, false); box(-2, 6, 9, 5, 1, 1, p.trim); }
-  if (level >= 2) { if (style === 'abbey') { hall(-3, 1, -12, 7, 17, 10); hall(-10, 1, -6, 21, 6, 8); } else if (sky) { hall(-7, 1, -8, 15, 10, 10); hall(-4, 12, -5, 9, 7, 7, true); } else { hall(-6, 1, -9, 13, 11, 10); hall(-4, 12, -7, 9, 7, 7); } }
-  if (level >= 3) { tower(-9, -7, 3, style === 'abbey' ? 21 : 17, true); wall(-11, -8, 18, 'z', 5); }
-  if (level >= 4) { wall(11, -8, 18, 'z', 5); wall(-11, -10, 23, 'x', 5); tower(10, -9, 2, 12, style !== 'citadel'); for (let x = -8; x <= 8; x += 4) box(x, 1, 5, 2, 1, 2, p.trim); }
-  if (level >= 5) { if (style === 'abbey') { tower(0, -3, 3, 26, true); tower(-5, 3, 2, 17, true); tower(5, 3, 2, 17, true); } else if (sky) { tower(7, -5, 3, 26, true); tower(-5, 2, 2, 21, true); } else { tower(6, -5, 3, 24, true); tower(-4, -3, 2, 23, true); } }
-  if (level >= 6) { tower(15, -3, 2, sky ? 22 : 15, true); box(8, 10, -4, 8, 1, 3, p.trim); box(8, 11, -5, 8, 1, 1, p.dark); box(8, 11, -1, 8, 1, 1, p.dark); for (let x = 9; x < 16; x += 3) box(x, 6, -3, 1, 4, 1, p.stone); }
-  if (level >= 7) { hall(-16, 1, 0, 6, 8, 8); box(-16, 10, 0, 6, 1, 8, p.grass); tree(-14, 3); tower(-14, 6, 2, 13, false); }
-  if (level >= 8) { hall(-5, 1, -16, 11, 6, 12, sky); tower(-6, -14, 2, 17, true); }
-  if (level >= 9) { tower(7, -13, 2, 21, true); tower(-10, -2, 1, 26, true); }
-  if (level >= 10) tower(0, -12, 2, 29, true);
+  for (let z = 9; z <= 23; z++) { box(-2, 0, z, 5, 1, 1, p.stone); if (z % 3 === 0) { box(-3, 0, z, 1, 2, 1, p.trim); box(3, 0, z, 1, 2, 1, p.trim); } }
+  for (let x = -5; x <= 5; x++) for (let z = 24; z <= 26; z++) put(x, 0, z, tint(p.trunk, (x + 40) % 2 ? .9 : 1.08));
+  for (const x of [-5, 5]) for (const z of [24, 26]) { put(x, -1, z, p.trunk); put(x, -2, z, p.trunk); }
+  put(-5, 1, 26, p.trunk); put(5, 1, 26, p.trunk);
+  if (!sky) { box(7, 0, 24, 4, 1, 2, p.trunk); box(8, 0, 24, 2, 1, 2, tint(p.trunk, .62)); }   // a rowboat tied up beside it
+
+  // ── the stages: each line is what a word-count milestone builds (x = left/right, z = back/front)
+  if (words === 0) { box(-3, 1, -3, 7, 1, 7, p.dark); for (let x = -3; x <= 3; x += 3) box(x, 2, -3, 1, 1, 1, p.trim); }   // 0 words: a bare foundation
+  if (words > 0) { hall(-4, 1, -5, 9, 8, Math.min(9, 3 + Math.floor(words / 5)), false, true); arch(-1, 1, 2, 3, 4); box(-1, 1, 3, 3, 1, 2, p.trim); }   // first words: a house that grows taller
+  if (level >= 1) { wall(-10, 9, 21, 'x', 5); arch(-2, 1, 9, 5, 5); tower(-8, 9, 2, 7, false); tower(8, 9, 2, 7, false); box(-2, 6, 9, 5, 1, 1, p.trim); }   // 12: front wall, gate, two gate towers
+  if (level >= 2) { if (style === 'abbey') { hall(-3, 1, -12, 7, 17, 10); hall(-10, 1, -6, 21, 6, 8); } else if (sky) { hall(-7, 1, -8, 15, 10, 10); hall(-4, 12, -5, 9, 7, 7, true); } else { hall(-6, 1, -9, 13, 11, 10); hall(-4, 12, -7, 9, 7, 7); } }   // 35: the great hall
+  if (level >= 3) { tower(-9, -7, 3, style === 'abbey' ? 21 : 17, true); wall(-11, -8, 18, 'z', 5); }   // 70: first tall tower, left wall
+  if (level >= 4) { wall(11, -8, 18, 'z', 5); wall(-11, -10, 23, 'x', 5); tower(10, -9, 2, 12, style !== 'citadel'); for (let x = -8; x <= 8; x += 4) box(x, 1, 5, 2, 1, 2, p.trim); }   // 120: courtyard walls
+  if (level >= 5) { if (style === 'abbey') { tower(0, -3, 3, 26, true); tower(-5, 3, 2, 17, true); tower(5, 3, 2, 17, true); } else if (sky) { tower(7, -5, 3, 26, true); tower(-5, 2, 2, 21, true); } else { tower(6, -5, 3, 24, true); tower(-4, -3, 2, 23, true); } }   // 190: the high spires
+  if (level >= 6) { tower(15, -3, 2, sky ? 22 : 15, true); box(8, 10, -4, 8, 1, 3, p.trim); box(8, 11, -5, 8, 1, 1, p.dark); box(8, 11, -1, 8, 1, 1, p.dark); for (let x = 9; x < 16; x += 3) box(x, 6, -3, 1, 4, 1, p.stone); }   // 280: bridge and lookout
+  if (level >= 7) { hall(-16, 1, 0, 6, 8, 8); box(-16, 10, 0, 6, 1, 8, p.grass); tree(-14, 3); tower(-14, 6, 2, 13, false); }   // 400: terraced garden wing
+  if (level >= 8) { hall(-5, 1, -16, 11, 6, 12, sky); tower(-6, -14, 2, 17, true); }   // 560: second residence
+  if (level >= 9) { tower(7, -13, 2, 21, true); tower(-10, -2, 1, 26, true); }   // 760: crown towers
+  if (level >= 10) tower(0, -12, 2, 29, true);   // 1,000: the last lantern tower
+
+  // ── past 1,000 words the realm keeps spreading, one piece every CONFIG.growEvery words
+  let grow = 0, plan = [];
+  if (level >= 10) {
+    const taken = new Set(); for (const v of m.values()) if (v.y >= 1 && v.y <= 2) taken.add(v.x + ',' + v.z);
+    const freeAt = (x, z, w, d) => { for (let a = x - 1; a <= x + w; a++) for (let b = z - 1; b <= z + d; b++) { if (taken.has(a + ',' + b)) return false; if ((a / IW) ** 2 + (b / ID) ** 2 > .88) return false; if (Math.abs(a) < 6 && b > 3) return false; if (b >= 10 && b <= 16 && Math.abs(a) <= 10) return false; } return true; };
+    const cots = [], cr = rng(S + 7);
+    for (let i = 0; i < 400 && cots.length < 5; i++) {
+      const x = Math.round((cr() * 2 - 1) * IW), z = Math.round((cr() * 2 - 1) * ID);
+      if (freeAt(x, z, 4, 4)) { cots.push(['cot', x, z]); for (let a = x - 1; a <= x + 4; a++) for (let b = z - 1; b <= z + 4; b++) taken.add(a + ',' + b); }
+    }
+    const CX = sky ? 37 : 39, CZ = -6;
+    const ih = [[-6, -4], [-6, 1], [-1, 2], [-1, -6]].map(([a, b]) => ['ihouse', CX + a, CZ + b]);
+    const huts = [150, 30, 210, 270, 60, 240, 120, 330].map(deg => { const t = deg * Math.PI / 180; return [sky ? 'float' : 'hut', Math.round(Math.cos(t) * (sky ? 28 : 25.5)) - 2, Math.round(Math.sin(t) * (sky ? 25 : 22.5)) - 2]; });
+    plan = [cots[0], cots[1], ['isle', CX, CZ], ['light', CX + 3, CZ - 2], cots[2], ih[0], huts[0], cots[3], ih[1], huts[1], cots[4], ih[2], huts[2], ['itower', CX + 5, CZ + 3], ih[3], huts[3], huts[4], huts[5], huts[6], huts[7]].filter(Boolean);
+    grow = Math.max(0, Math.min(CONFIG.growMax, plan.length, Math.floor((words - THRESHOLDS[10]) / CONFIG.growEvery)));
+    for (const [type, x, z] of plan.slice(0, grow)) {
+      if (type === 'cot' || type === 'ihouse') hall(x, 1, z, 4, type === 'cot' ? 4 : 3, 4);
+      else if (type === 'isle') {
+        const rw = 9, rd = 7, land = (a, b) => (a / rw) ** 2 + (b / rd) ** 2 < .96 + noise(x + a + S, 0, z + b) * .08;
+        for (let a = -rw - 5; a <= rw + 5; a++) for (let b = -rd - 5; b <= rd + 5; b++) {
+          const X = x + a, Z = z + b, rr = (a / rw) ** 2 + (b / rd) ** 2;
+          if (land(a, b)) { const depth = sky ? 2 + Math.floor((1 - rr) * 9) : 2; for (let y = -depth; y <= 0; y++) put(X, y, Z, y === 0 ? tint(p.grass, .95 + noise(X, 9, Z) * .1) : tint(p.rock, .82 + noise(X, y, Z) * .25), -1, y === 0 ? 0 : 3); }
+          else if (!sky && (a / (rw + 4)) ** 2 + (b / (rd + 4)) ** 2 < 1 && !m.has(key(X, -1, Z)) && !m.has(key(X, 0, Z))) {
+            const shore = land(a - 1, b) || land(a + 1, b) || land(a, b - 1) || land(a, b + 1);
+            put(X, -1, Z, shore ? p.foam : tint(p.water, .96 + noise(X, 5, Z) * .08), -1, 2); put(X, -2, Z, p.rim, -1, 3);
+          }
+        }
+        for (let X = 18; X <= x - rw + 1; X++) {   // the bridge across
+          for (let b = -1; b <= 1; b++) put(X, 0, z + b, b ? p.trim : tint(p.stone, X % 2 ? .95 : 1.04));
+          if (X >= 20 && X % 2 === 0) { put(X, 1, z - 1, p.trim); put(X, 1, z + 1, p.trim); }
+          if (!sky && X % 4 === 0) { put(X, -1, z, p.dark); put(X, -2, z, p.dark); }
+        }
+      }
+      else if (type === 'itower') tower(x, z, 2, 13, true);
+      else if (type === 'light') { tower(x, z, 1, 14, false); flatTops.pop(); box(x - 1, 16, z - 1, 3, 1, 3, p.trim); lamp(x, 17, z); lamp(x, 18, z); box(x - 1, 19, z - 1, 3, 1, 3, R1); put(x, 20, z, p.trim); }
+      else if (type === 'hut') { for (const a of [x, x + 3]) for (const b of [z, z + 3]) { put(a, -1, b, p.trunk); put(a, -2, b, p.trunk); } box(x, 0, z, 4, 1, 4, p.trunk); hall(x, 1, z, 4, 4, 3); }
+      else if (type === 'float') {
+        for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const rr = (a * a + b * b) / 11; if (rr > 1) continue; const depth = 1 + Math.floor((1 - rr) * 4); for (let y = -depth; y <= 0; y++) put(x + 2 + a, y, z + 2 + b, y === 0 ? tint(p.grass, .97) : tint(p.rock, .82 + noise(x + a, y, z + b) * .25), -1, y === 0 ? 0 : 3); }
+        hall(x, 1, z, 4, 4, 3);
+      }
+    }
+  }
+
   // paragraphs plant gardens in fixed slots, so edits never reroll the world
   for (let i = 0; i < Math.min(st.paras, 12); i++) { const x = -8 + (i % 5) * 4, z = 12 + Math.floor(i / 5) * 2; if (Math.abs(x) < 4) continue; box(x, 1, z, 2, 1, 2, p.dark); put(x, 2, z, p.leaf); put(x + 1, 2, z, i % 2 ? p.fa : p.fb); }
+  // dialogue builds balconies under the front windows
+  for (const b of balconySpots.slice(0, Math.min(st.dialogue, CONFIG.maxBalconies))) {
+    if (b.ax === 'z') { box(b.x - 1, b.y - 1, b.z, 3, 1, 1, p.trim); put(b.x - 1, b.y, b.z, p.trim); put(b.x + 1, b.y, b.z, p.trim); }
+    else { box(b.x, b.y - 1, b.z - 1, 1, 1, 3, p.trim); put(b.x, b.y, b.z - 1, p.trim); put(b.x, b.y, b.z + 1, p.trim); }
+  }
+  // questions hang bells on the flat-topped towers
+  for (const f of flatTops.slice(0, Math.min(st.questions, CONFIG.maxBells))) {
+    const { x, y, z } = f;
+    box(x - 1, y, z - 1, 3, 1, 3, p.trim);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) box(x + a, y + 1, z + b, 1, 2, 1, p.dark);
+    put(x, y + 2, z, p.fb);
+    box(x - 1, y + 3, z - 1, 3, 1, 3, R2); put(x, y + 4, z, p.trim);
+  }
+  // one lantern for each day you wrote in this keep: along the path, on the dock, then around the shore
+  const days = Math.min((pg.days || []).length, CONFIG.maxLanterns);
+  const spots = [];
+  for (const z of [9, 12, 15, 18, 21]) for (const x of [-3, 3]) spots.push([x, 2, z]);
+  spots.push([-5, 2, 26], [5, 2, 26]);
+  const ringN = Math.max(0, CONFIG.maxLanterns - spots.length), step = Math.PI * 2 / (ringN + 3);
+  for (let k = 0; k < ringN; k++) { const t = Math.PI / 2 + (k % 2 ? 1 : -1) * (Math.floor(k / 2) + 1.5) * step; spots.push([Math.round(Math.cos(t) * IW * .9), 0, Math.round(Math.sin(t) * ID * .9)]); }
+  for (const [x, y, z] of spots.slice(0, days)) { if (y === 0) { put(x, 1, z, p.trim); lamp(x, 2, z); } else lamp(x, y, z); }
 
-  // windows that survived later construction get renumbered in build order; sentence n lights window n
+  // mirror the whole keep if its seed says so
   const voxels = [...m.values()];
-  const ids = [...new Set(voxels.filter(v => v.w >= 0).map(v => v.w))].sort((a, b) => a - b);
+  if (flip) { for (const v of voxels) v.x = -v.x; if (smoke) smoke = [-smoke[0], smoke[1], smoke[2]]; }
+  // windows: keep only the ones you can see from some angle, light the front view first; sentence n lights window n
+  const ids = opts.thumb ? [...new Set(voxels.filter(v => v.w >= 0).map(v => v.w))].sort((a, b) => a - b) : windowOrder(voxels);
   const rank = new Map(ids.map((w, i) => [w, i]));
-  for (const v of voxels) if (v.w >= 0) { v.w = rank.get(v.w); if (v.w < st.sentences.length) v.c = tint(p.lit, .92 + noise(v.w, 3, 1) * .12); }
-  model = { voxels, windows: ids.length, smoke, stats: st, world: worldName(), style };
+  for (const v of voxels) if (v.w >= 0) {
+    if (!rank.has(v.w)) { v.w = -1; v.kind = 0; v.c = stone(v.x, v.y, v.z); continue; }   // a window nobody can see becomes wall
+    v.w = rank.get(v.w); if (v.w < st.sentences.length) v.c = tint(p.lit, .92 + noise(v.w, 3, 1) * .12);
+  }
+  model = { voxels, windows: ids.length, smoke, stats: st, world: worldName(), style, grow, growMax: Math.min(CONFIG.growMax, plan.length), plan, days };
+}
+
+// which windows show from at least one of the four turns, in the order they first appear (cached per shape)
+const sightCache = new Map();
+function windowOrder(vs) {
+  let h = 0; for (const v of vs) h = (Math.imul(h, 31) + ((v.x + 128) * 65536 + (v.y + 128) * 256 + (v.z + 128)) * (v.w >= 0 ? 7 : 1)) | 0;
+  const sig = h + ':' + vs.length;
+  if (sightCache.has(sig)) return sightCache.get(sig);
+  const first = new Map();
+  for (let t = 0; t < 4; t++) {
+    const r = raster(t, vs);
+    for (const v of r.list) if (v.w >= 0 && !first.has(v.w)) { const cx = v.ax + r.OX, cy = v.ay + r.OY + 4; if (r.ids[cy * r.W + cx] === v.i + 1 || r.ids[cy * r.W + cx - 1] === v.i + 1) first.set(v.w, t); }
+  }
+  const order = [...first.keys()].sort((a, b) => first.get(a) - first.get(b) || a - b);
+  if (sightCache.size > 40) sightCache.clear();
+  sightCache.set(sig, order);
+  return order;
 }
 
 /* ─────────── the rasterizer: true pixel iso, 8×8 cube sprites ─────────── */
@@ -374,13 +519,14 @@ let art = null;   // { canvas, W, H, ids:Int32Array, list, lights, water, smoke 
 const rgbCache = new Map();
 function rgb(hex) { let v = rgbCache.get(hex); if (!v) { const n = parseInt(hex.slice(1), 16); v = [n >> 16, (n >> 8) & 255, n & 255]; rgbCache.set(hex, v); } return v; }
 const pack = (r, g, b) => ((255 << 24) | (Math.min(255, b) << 16) | (Math.min(255, g) << 8) | Math.min(255, r)) >>> 0;
-const rot = (x, z) => { for (let i = 0; i < db.turn; i++) { const a = x; x = -z; z = a; } return [x, z]; };
+const rot = (x, z, t = db.turn) => { for (let i = 0; i < t; i++) { const a = x; x = -z; z = a; } return [x, z]; };
 
-function raster() {
-  const vs = model.voxels, night = WORLDS[model.world].night;
+function raster(turn = db.turn, only = null) {
+  // with `only`, this just works out which cube owns each pixel (used to find visible windows)
+  const vs = only || model.voxels;
   const K = (x, y, z) => ((x + 128) * 256 + (y + 128)) * 256 + (z + 128);
   const occ = new Set();
-  for (const v of vs) { const [rx, rz] = rot(v.x, v.z); v.rx = rx; v.rz = rz; occ.add(K(rx, v.y, rz)); }
+  for (const v of vs) { const [rx, rz] = rot(v.x, v.z, turn); v.rx = rx; v.rz = rz; occ.add(K(rx, v.y, rz)); }
   const list = [];
   let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
   for (let i = 0; i < vs.length; i++) {
@@ -393,12 +539,22 @@ function raster() {
   list.sort((a, b) => (a.rx + a.y + a.rz) - (b.rx + b.y + b.rz));
   const pad = 12, top = 40;
   const W = maxX - minX + pad * 2, H = maxY - minY + pad + top, OX = pad - minX, OY = top - minY;
-  const img = new ImageData(W, H), buf = new Uint32Array(img.data.buffer), ids = new Int32Array(W * H);
+  const ids = new Int32Array(W * H);
+  if (only) {
+    for (const v of list) { const x0 = v.ax + OX - 4, y0 = v.ay + OY, id = v.i + 1; for (let c = 0; c < 8; c++) { const u = U[c], px = x0 + c; for (let yy = u; yy < 8 - u; yy++) ids[(y0 + yy) * W + px] = id; } }
+    return { list, ids, W, H, OX, OY };
+  }
+  const night = WORLDS[model.world].night, unlit = WORLDS[model.world].pal.unlit;
+  const img = new ImageData(W, H), buf = new Uint32Array(img.data.buffer);
   const sideL = night ? .78 : .86, sideR = night ? .6 : .7;
+  const snowy = snowing(), snowC = night ? [217, 212, 236] : [247, 249, 252];
   for (const v of list) {
     const [r, g, b] = rgb(v.c);
-    const glow = v.w >= 0 && v.c !== WORLDS[model.world].pal.unlit;
-    const cTop = pack(r, g, b), cL = glow ? pack(r * .95, g * .95, b * .95) : pack(r * sideL, g * sideL, b * sideL), cR = glow ? pack(r * .85, g * .85, b * .85) : pack(r * sideR, g * sideR, b * sideR);
+    const glow = (v.w >= 0 && v.c !== unlit) || v.kind === 4;
+    let cTop = pack(r, g, b);
+    const cL = glow ? pack(r * .95, g * .95, b * .95) : pack(r * sideL, g * sideL, b * sideL), cR = glow ? pack(r * .85, g * .85, b * .85) : pack(r * sideR, g * sideR, b * sideR);
+    // snow settles on any open top: roofs, battlements, trees, and part of the ground
+    if (snowy && v.kind === 0 && v.w < 0 && !occ.has(K(v.rx, v.y + 1, v.rz)) && (v.y > 1 || (noise(v.x >> 1, 7, v.z >> 1) * .7 + noise(v.x, 8, v.z) * .3) < CONFIG.snowOnGround)) { const f = .96 + noise(v.x, v.y, v.z) * .05; cTop = pack(snowC[0] * f, snowC[1] * f, snowC[2] * f); }
     const x0 = v.ax + OX - 4, y0 = v.ay + OY, id = v.i + 1;
     for (let c = 0; c < 8; c++) {
       const u = U[c], l = 4 - u, px = x0 + c;
@@ -411,25 +567,25 @@ function raster() {
     const o = y * W + x, above = o - W;
     if (ids[o] && !ids[above]) { const p = buf[o]; buf[o] = pack(Math.round((p & 255) * (1 + rim * .3)), Math.round(((p >> 8) & 255) * (1 + rim * .3)), Math.round(((p >> 16) & 255) * (1 + rim * .3))); }
   }
-  // what's visible: lit windows (for glow + hover) and open water (for sparkle)
-  const lights = new Map(), water = [];
+  // what's visible: lit windows (for glow + hover), lamps (for glow) and open water (for sparkle)
+  const lights = new Map(), lamps = [], water = [];
   for (const v of list) {
-    if (v.w >= 0 && v.w < model.stats.sentences.length && !lights.has(v.w)) {
-      const cx = v.ax + OX, cy = v.ay + OY + 4;
-      if (ids[cy * W + cx] === v.i + 1 || ids[cy * W + cx - 1] === v.i + 1) lights.set(v.w, { x: cx, y: cy + (v.y % 2 ? 0 : 1) });
-    }
+    const cx = v.ax + OX, cy = v.ay + OY + 4, seen = ids[cy * W + cx] === v.i + 1 || ids[cy * W + cx - 1] === v.i + 1;
+    if (!seen) continue;
+    if (v.w >= 0 && v.w < model.stats.sentences.length && !lights.has(v.w)) lights.set(v.w, { x: cx, y: cy + (v.y % 2 ? 0 : 1) });
+    if (v.kind === 4) lamps.push({ x: cx, y: cy });
   }
   for (let o = 0; o < W * H; o += 3) { const id = ids[o]; if (id && vs[id - 1].kind === 2) water.push(o); }
   let smoke = null;
-  if (model.smoke) { const [sx, sy, sz] = model.smoke, [rx, rz] = rot(sx, sz); smoke = { x: (rx - rz) * 4 + OX, y: (rx + rz) * 2 - sy * 4 + OY }; }
+  if (model.smoke) { const [sx, sy, sz] = model.smoke, [rx, rz] = rot(sx, sz, turn); smoke = { x: (rx - rz) * 4 + OX, y: (rx + rz) * 2 - sy * 4 + OY }; }
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').putImageData(img, 0, 0);
-  art = { canvas: cv, W, H, ids, lights, water, smoke };
+  art = { canvas: cv, W, H, OX, OY, ids, lights, lamps, water, smoke };
 }
 
 /* ─────────── the living scene ─────────── */
 const canvas = $('world'), ctx = canvas.getContext('2d');
 const cam = { zoom: 0, panX: 0, panY: 0, s: 1, ox: 0, oy: 0 };
-let fade = null, sparks = [], bursts = [], blooms = new Map(), glints = [], hoverW = -1, last = 0, rafOn = false;
+let fade = null, rise = null, sparks = [], bursts = [], blooms = new Map(), glints = [], hoverW = -1, last = 0, rafOn = false;
 const R = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(7);
 const stars = Array.from({ length: 90 }, () => ({ x: R(), y: R() * .75, p: R() * 6.28, b: R() }));
 const flies = Array.from({ length: 10 }, () => ({ x: R(), y: R(), p: R() * 6.28 }));
@@ -444,7 +600,7 @@ function layout() {
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   if (!art) return;
   const small = r.width < 560, mt = (small ? 70 : 96) * dpr, mb = (small ? 64 : 80) * dpr, mx = (small ? 12 : 40) * dpr;
-  const fit = Math.max(1, Math.floor(Math.min((cw - mx * 2) / art.W, (ch - mt - mb) / art.H)));
+  const fit = Math.max(1, Math.floor(Math.min((cw - mx * 2) / art.W, (ch - mt - mb) / art.H) + CONFIG.fitBoost));
   cam.s = Math.max(1, Math.min(14, fit + cam.zoom));
   cam.ox = Math.round(cw / 2 - art.W * cam.s / 2 + cam.panX * dpr);
   cam.oy = Math.round(mt + (ch - mt - mb) / 2 - art.H * cam.s / 2 + cam.panY * dpr);
@@ -488,12 +644,24 @@ function draw(t) {
   ctx.beginPath(); ctx.ellipse(cam.ox + art.W * s / 2, cam.oy + art.H * s - (skyS ? 0 : 14 * s), art.W * s * (skyS ? .26 : .4), art.W * s * (skyS ? .03 : .06), 0, 0, 6.29); ctx.fill(); ctx.restore();
 
   const bob = model.style === 'sky' && !calm ? Math.round(Math.sin(time * .8) * 1.5) : 0;
-  ctx.drawImage(art.canvas, cam.ox, cam.oy + bob * s, art.W * s, art.H * s);
+  if (rise) {
+    // a new stage rises layer by layer: the old castle underneath, the new one revealed from the bottom up
+    const k = Math.min(1, (t - rise.t0) / CONFIG.buildMs), e = 1 - (1 - k) ** 2, o = rise.old;
+    rise.line = Math.round((rise.bot - (rise.bot - rise.top + 8) * e) / 4) * 4;
+    const L = Math.max(0, Math.min(art.H, rise.line));
+    ctx.drawImage(o.canvas, cam.ox + (art.OX - o.OX) * s, cam.oy + bob * s + (art.OY - o.OY) * s, o.W * s, o.H * s);
+    if (art.H - L > 0) ctx.drawImage(art.canvas, 0, L, art.W, art.H - L, cam.ox, cam.oy + bob * s + L * s, art.W * s, (art.H - L) * s);
+    ctx.fillStyle = p.smoke;
+    for (let i = 0; i < 8; i++) { ctx.globalAlpha = .55 * (1 - k); px(Math.round(rise.x0 + Math.random() * (rise.x1 - rise.x0)), L - 1 - Math.round(Math.random() * 4), 1, 1); }
+    ctx.globalAlpha = 1;
+    if (k >= 1) rise = null;
+  } else ctx.drawImage(art.canvas, cam.ox, cam.oy + bob * s, art.W * s, art.H * s);
   if (fade) { const k = 1 - (t - fade.t0) / 400; if (k > 0 && fade.W === art.W && fade.H === art.H) { ctx.globalAlpha = k; ctx.drawImage(fade.canvas, cam.ox, cam.oy + bob * s, art.W * s, art.H * s); ctx.globalAlpha = 1; } else fade = null; }
   const oyb = cam.oy; cam.oy += bob * s;
 
   // window light: soft halos at night, a bloom when a sentence lands, a ring on hover
   for (const [w, L] of art.lights) {
+    if (rise && L.y < rise.line) continue;
     const bl = blooms.get(w), k = bl ? Math.max(0, 1 - (t - bl) / 650) : 0;
     if (bl && k <= 0) blooms.delete(w);
     if (W.night) { ctx.fillStyle = p.lit; ctx.globalAlpha = .12 + .06 * Math.sin(time * 2.3 + w * 1.7) + k * .5; px(L.x - 2, L.y - 2, 4, 5); ctx.globalAlpha = .08 + k * .3; px(L.x - 4, L.y - 3, 8, 7); }
@@ -501,6 +669,11 @@ function draw(t) {
     if (w === hoverW) { ctx.globalAlpha = .9; ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent'); px(L.x - 3, L.y - 4, 6, 1); px(L.x - 3, L.y + 3, 6, 1); px(L.x - 3, L.y - 3, 1, 6); px(L.x + 2, L.y - 3, 1, 6); }
     ctx.globalAlpha = 1;
   }
+  if (W.night) for (const L of art.lamps) {
+    if (rise && L.y < rise.line) continue;
+    ctx.fillStyle = p.lit; ctx.globalAlpha = .16 + .05 * Math.sin(time * 3 + L.x); px(L.x - 2, L.y - 2, 4, 4); ctx.globalAlpha = .07; px(L.x - 4, L.y - 4, 8, 8);
+  }
+  ctx.globalAlpha = 1;
 
   if (!calm) {
     // water glints
@@ -564,26 +737,42 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) kick
 let prevLevel = -1, prevSentences = 0;
 function refresh(opts = {}) {
   if (opts.fade && art) fade = { canvas: art.canvas, W: art.W, H: art.H, t0: performance.now() };
-  const before = model.stats;
+  if (!opts.typing) rise = null;
+  const before = model.stats, beforeGrow = model.grow, oldVox = model.voxels, oldArt = art;
   build(); raster(); ui();
   const st = model.stats;
   if (opts.typing && before) {
     if (st.level > before.level) herald(STAGES[st.level]);
+    else if (model.grow > beforeGrow) herald(cap(GROW_NAMES[model.plan[model.grow - 1][0]]));
+    if ((st.level > before.level || model.grow > beforeGrow) && oldArt && !calm) startRise(oldVox, oldArt);
     if (st.sentences.length > before.sentences.length) { const w = st.sentences.length - 1; blooms.set(w, performance.now()); }
   }
   kick();
+}
+function startRise(oldVox, oldArt) {
+  const K = v => ((v.x + 128) * 256 + (v.y + 128)) * 256 + (v.z + 128), had = new Set(oldVox.map(K));
+  let top = 1e9, bot = -1e9, x0 = 1e9, x1 = -1e9;
+  for (const v of model.voxels) if (!had.has(K(v))) {
+    const [rx, rz] = rot(v.x, v.z), ax = (rx - rz) * 4 + art.OX, ay = (rx + rz) * 2 - (v.y + 1) * 4 + art.OY;
+    top = Math.min(top, ay); bot = Math.max(bot, ay + 8); x0 = Math.min(x0, ax - 4); x1 = Math.max(x1, ax + 4);
+  }
+  if (top <= bot) rise = { old: oldArt, t0: performance.now(), top, bot, x0, x1, line: bot };
 }
 function ui() {
   const pg = page(), st = model.stats, world = worldName();
   document.documentElement.dataset.world = world;
   $('words').textContent = st.words.toLocaleString();
-  $('stageText').textContent = STAGES[st.level];
-  const next = THRESHOLDS[st.level + 1];
-  $('fill').style.width = (next ? Math.min(100, (st.words - THRESHOLDS[st.level]) / (next - THRESHOLDS[st.level]) * 100) : 100) + '%';
-  $('bar').title = next ? `${next - st.words} more words to ${NEXT[st.level]}` : 'Complete. Keep writing.';
+  let next = THRESHOLDS[st.level + 1], from = THRESHOLDS[st.level], label = NEXT[st.level], stage = STAGES[st.level];
+  if (st.level === 10 && model.growMax > 0) {   // past 1,000 words: the next piece of the realm
+    if (model.grow < model.growMax) { from = THRESHOLDS[10] + model.grow * CONFIG.growEvery; next = from + CONFIG.growEvery; label = GROW_NAMES[model.plan[model.grow][0]]; }
+    if (model.grow) stage = 'A growing realm';
+  }
+  $('stageText').textContent = stage;
+  $('fill').style.width = (next ? Math.min(100, (st.words - from) / (next - from) * 100) : 100) + '%';
+  $('bar').title = next ? `${next - st.words} more words to ${label}` : 'Complete. Keep writing.';
   $('title').placeholder = st.name;
   $('castle').textContent = pg.title.trim() || st.name;
-  $('chapter').textContent = st.words ? `${Math.min(st.sentences.length, model.windows)} of ${model.windows} windows lit` : '';
+  $('chapter').textContent = (st.words ? `${Math.min(st.sentences.length, model.windows)} of ${model.windows} windows lit` : '') + (model.days ? `${st.words ? ' · ' : ''}${model.days} lantern${model.days > 1 ? 's' : ''}` : '');
   document.querySelectorAll('[data-style]').forEach(b => { b.classList.toggle('on', b.dataset.style === pg.style); b.setAttribute('aria-pressed', b.dataset.style === pg.style); });
   document.querySelectorAll('#worlds [data-world]').forEach(b => { b.classList.toggle('on', b.dataset.world === db.world); b.setAttribute('aria-pressed', b.dataset.world === db.world); });
   $('snow').setAttribute('aria-checked', snowing());
@@ -593,11 +782,17 @@ function ui() {
 let heraldT;
 function herald(text) { const h = $('herald'); h.textContent = text; h.classList.remove('go'); void h.offsetWidth; h.classList.add('go'); }
 
-function loadPage() { const pg = page(); $('text').value = pg.text; $('title').value = pg.title; cam.zoom = 0; cam.panX = cam.panY = 0; refresh(); }
+function loadPage() { rise = null; const pg = page(); $('text').value = pg.text; $('title').value = pg.title; cam.zoom = 0; cam.panX = cam.panY = 0; refresh(); }
 
 let buildT;
 $('text').addEventListener('input', e => {
   const pg = page(), ta = e.target; pg.text = ta.value; pg.updated = Date.now(); saveSoon();
+  // the first writing of each day lights a new lantern
+  if (e.inputType && e.inputType.startsWith('insert') && /[\p{L}\p{N}]/u.test(ta.value)) {
+    const today = new Date().toLocaleDateString('en-CA');
+    if (!pg.days) pg.days = [];
+    if (!pg.days.includes(today)) { pg.days.push(today); setTimeout(() => herald('A lantern for today'), 500); }
+  }
   const i = ta.selectionStart, ch = ta.value[i - 1], prev = ta.value[i - 2];
   if (ch && /[\s.,!?;:…]/.test(ch) && prev && /[\p{L}\p{N}]/u.test(prev) && e.inputType && e.inputType.startsWith('insert')) spark();
   clearTimeout(buildT); buildT = setTimeout(() => refresh({ typing: true }), 140);
@@ -619,11 +814,11 @@ function spark() {
 
 document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => { page().style = b.dataset.style; saveSoon(); cam.zoom = 0; cam.panX = cam.panY = 0; refresh(); }));
 document.querySelectorAll('#worlds [data-world]').forEach(b => b.addEventListener('click', () => { db.world = b.dataset.world; saveSoon(); refresh({ fade: true }); }));
-$('snow').addEventListener('click', () => { db.snow = snowing() ? 'off' : 'on'; saveSoon(); ui(); kick(); });
+$('snow').addEventListener('click', () => { db.snow = snowing() ? 'off' : 'on'; saveSoon(); ui(); raster(); kick(); });
 let spinT;
-function setSpin() { clearInterval(spinT); if (db.spin) spinT = setInterval(() => { if (!document.hidden) turn(); }, 7000); }
+function setSpin() { clearInterval(spinT); if (db.spin) spinT = setInterval(() => { if (!document.hidden) turn(); }, CONFIG.turnEvery); }
 $('spin').addEventListener('click', () => { db.spin = !db.spin; saveSoon(); setSpin(); ui(); });
-function turn() { db.turn = (db.turn + 1) % 4; saveSoon(); if (art) fade = { canvas: art.canvas, W: art.W, H: art.H, t0: performance.now() }; raster(); kick(); }
+function turn() { rise = null; db.turn = (db.turn + 1) % 4; saveSoon(); if (art) fade = { canvas: art.canvas, W: art.W, H: art.H, t0: performance.now() }; raster(); kick(); }
 $('turn').addEventListener('click', turn);
 const zoom = d => { cam.zoom += d; layout(); if (cam.s === 1 && d < 0) cam.zoom -= d; kick(); };
 $('zin').addEventListener('click', () => zoom(1));
@@ -698,7 +893,8 @@ function listKeeps() {
     li.className = 'keep' + (pg.id === db.current ? ' on' : '');
     const open = document.createElement('button'), n = document.createElement('span'), w = document.createElement('span');
     n.className = 'kn'; n.textContent = pg.title.trim() || st.name; w.className = 'kw'; w.textContent = st.words.toLocaleString() + 'w';
-    open.append(n, w); open.addEventListener('click', () => { persist(); db.current = pg.id; saveSoon(); loadPage(); closeSheets(); });
+    const th = document.createElement('canvas'); th.className = 'th'; th.width = 104; th.height = 80; th.setAttribute('aria-hidden', 'true');
+    open.append(th, n, w); queueThumb(pg, th, ul.children.length); open.addEventListener('click', () => { persist(); db.current = pg.id; saveSoon(); loadPage(); closeSheets(); });
     li.append(open);
     if (db.pages.length > 1) {
       const del = document.createElement('button'); del.className = 'del'; del.textContent = '✕'; del.setAttribute('aria-label', 'Delete ' + n.textContent);
@@ -707,6 +903,24 @@ function listKeeps() {
     }
     ul.append(li);
   });
+}
+// a small picture of each keep's castle in the list
+const thumbs = new Map();
+function queueThumb(pg, cv, i) {
+  const id = [pg.id, pg.updated, pg.style, worldName(), db.turn, (pg.days || []).length, snowing()].join('|');
+  const paint = img => {
+    const x = cv.getContext('2d'), W = WORLDS[worldName()], g = x.createLinearGradient(0, 0, 0, cv.height);
+    g.addColorStop(0, W.sky[0]); g.addColorStop(1, W.sky[1]); x.fillStyle = g; x.fillRect(0, 0, cv.width, cv.height);
+    const k = Math.min((cv.width - 6) / img.width, (cv.height - 6) / img.height);
+    x.imageSmoothingEnabled = k < 1; x.drawImage(img, (cv.width - img.width * k) / 2, (cv.height - img.height * k) / 2, img.width * k, img.height * k);
+  };
+  if (thumbs.has(id)) return paint(thumbs.get(id));
+  setTimeout(() => {
+    if (!cv.isConnected) return;
+    const cur = db.current, keepModel = model, keepArt = art;
+    try { db.current = pg.id; build({ thumb: true }); raster(); thumbs.set(id, art.canvas); paint(art.canvas); }
+    finally { db.current = cur; model = keepModel; art = keepArt; }
+  }, 60 + i * 50);
 }
 function addKeep(text) { const pg = mkPage(text, '', page().style); db.pages.push(pg); db.current = pg.id; persist(); loadPage(); closeSheets(); if (!text) $('text').focus(); }
 $('newKeep').addEventListener('click', () => addKeep(''));
