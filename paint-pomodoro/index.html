@@ -1,418 +1,387 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-lights="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Paint Pomodoro</title>
-<meta name="theme-color" content="#1E1826">
+<meta name="description" content="A focus timer in a small gallery. A tiny painter paints a famous artwork while you work, and visitors come to see it on your break.">
+<meta name="theme-color" content="#D8C7A2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
 <style>
-  /* ── Quiet Pixel v3 foundation ───────────────────────────── */
-  @font-face {
-    font-family: 'Alpha Lyrae';
-    src: url('/my-style-guide/assets/fonts/AlphaLyrae-Medium.woff2') format('woff2'),
-         url('/my-style-guide/assets/fonts/AlphaLyrae-Medium.woff') format('woff');
-    font-weight: 400 700; font-display: swap;
-  }
+  /* ── COLOURS AND SIZES: change these first ─────────────────
+     The wall colour is set per painting, in ART_COLLECTION further down. */
   :root {
-    --ease: cubic-bezier(.4,0,.2,1);
-    --paper: #F4EFE6;
-    --lit: 0;
+    --wall: #D8C7A2;          /* replaced for each painting */
+    --paper: #F4EFE6;         /* the blank canvas */
+    --dot: #D3402E;           /* the red stickers, one per focus session */
+    --font: 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif;
+    --ease: cubic-bezier(.4, 0, .2, 1);
+    --lit: 0;                 /* 0 to 1, how finished the painting is */
+    --floor-y: 70vh;          /* measured by the script */
+    --top: calc(78px + env(safe-area-inset-top));
   }
-  :root[data-theme="dark"] {
-    --void: #1E1826; --surface: #2A2233; --surface-2: #251F2D;
-    --text: #EDE7F2; --muted: #9B8FA8; --line: #3D3448;
-    --lamp: #E8873A; --dawn: #7FB8D9; --moon: #B9A9D9; --sun: #F2C94C;
-    --frame: #120E17; --spot: 255, 226, 186; --spot-max: .20;
-    --shadow: rgba(0,0,0,.6);
+  /* Lights on */
+  :root[data-lights="light"] {
+    color-scheme: light;
+    --room: var(--wall);
+    --ink: #1F1B17;
+    --soft: color-mix(in srgb, var(--ink) 72%, var(--room));
+    --floor: color-mix(in srgb, var(--wall) 38%, #A8A29A);
+    --skirting: color-mix(in srgb, var(--wall) 55%, #FFFFFF);
+    --chip: rgba(255, 255, 255, .42);
+    --label: #FBF9F5; --label-ink: #1F1B17; --label-soft: #6A635A;
+    --shade: rgba(50, 36, 20, .34);
+    --glow: 0;
   }
-  :root[data-theme="light"] {
-    --void: #F4EDDB; --surface: #FFFBF0; --surface-2: #ECE1C4;
-    --text: #3A3226; --muted: #8A7A56; --line: #DCCB9C;
-    --lamp: #D9772E; --dawn: #3C7FA6; --moon: #7A66A6; --sun: #C99A2E;
-    --frame: #3A3226; --spot: 255, 248, 230; --spot-max: .55;
-    --shadow: rgba(58,50,38,.35);
+  /* Lights off: same wall, after closing time */
+  :root[data-lights="dark"] {
+    color-scheme: dark;
+    --room: color-mix(in srgb, var(--wall) 17%, #101217);
+    --ink: #F3EEE5;
+    --soft: color-mix(in srgb, var(--ink) 70%, var(--room));
+    --floor: color-mix(in srgb, var(--wall) 9%, #0B0C10);
+    --skirting: color-mix(in srgb, var(--wall) 26%, #14161C);
+    --chip: rgba(255, 255, 255, .11);
+    --label: #E9E3D8; --label-ink: #1F1B17; --label-soft: #655E55;
+    --shade: rgba(0, 0, 0, .6);
+    --glow: 1;
   }
-  :root { --accent: var(--lamp); }
-  :root[data-mode="break"] { --accent: var(--dawn); }
-  :root[data-mode="sketch"] { --accent: var(--sun); }
 
-  * { box-sizing: border-box; }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-  }
-  html, body { margin: 0; overflow-x: clip; }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; height: 100%; }
   body {
-    min-height: 100dvh;
-    display: flex; flex-direction: column;
-    background: var(--void); color: var(--text);
-    font-family: 'Space Mono', ui-monospace, monospace;
-    -webkit-font-smoothing: antialiased;
-    -webkit-tap-highlight-color: transparent;
+    background: var(--room); color: var(--ink);
+    font: 500 15px/1.4 var(--font);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
     user-select: none; -webkit-user-select: none;
-    transition: background .5s var(--ease), color .5s var(--ease);
-    overflow-x: hidden;
+    transition: background 1.1s var(--ease), color .5s var(--ease);
   }
-  button { font-family: inherit; color: inherit; cursor: pointer; }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-  .pixel { font-family: 'Press Start 2P', monospace; }
-  h1, h2, h3 { margin: 0; font-weight: 500; font-family: 'Alpha Lyrae', 'Space Mono', monospace; text-wrap: balance; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  h1, h2, h3, p, figure { margin: 0; font-weight: inherit; font-size: inherit; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-  /* ── top bar ─────────────────────────────────────────────── */
+  /* ── Two rooms side by side: the studio and the collection ── */
+  .rooms { height: 100%; display: flex; width: 200%; transition: transform .9s cubic-bezier(.6, 0, .2, 1); }
+  .rooms.next { transform: translateX(-50%); }
+  .room { position: relative; width: 50%; height: 100%; overflow: hidden auto; overscroll-behavior: contain; }
+  .scene { position: relative; min-height: 100%; overflow: hidden; }
+  .floor {
+    position: absolute; left: 0; right: 0; top: var(--floor-y); bottom: 0; min-height: 90px;
+    background: linear-gradient(var(--floor), color-mix(in srgb, var(--floor) 84%, #fff0));
+    background-color: var(--floor);
+    transition: background-color 1.1s var(--ease);
+  }
+  .floor::before { content: ''; position: absolute; left: 0; right: 0; top: -9px; height: 9px; background: var(--skirting); box-shadow: 0 2px 0 var(--shade); transition: background 1.1s var(--ease); }
+  .daylight { position: absolute; inset: 0 0 auto; height: var(--floor-y); pointer-events: none;
+    background: linear-gradient(rgba(255,255,255,.34), rgba(255,255,255,0) 60%); opacity: calc(1 - var(--glow)); transition: opacity .8s var(--ease); }
+
+  /* ── Top bar ── */
   .top {
-    display: flex; align-items: center; gap: 10px;
-    padding: 14px max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
-    position: relative; z-index: 5;
+    position: absolute; z-index: 6; inset: 0 0 auto; height: var(--top);
+    padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+    display: flex; align-items: center; gap: clamp(2px, 1vw, 12px);
   }
-  .wordmark { white-space: nowrap; display: flex; align-items: center; gap: 10px; font-size: 15px; letter-spacing: .01em; }
-  .wordmark .dot { width: 10px; height: 10px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 12px var(--accent); transition: background .5s var(--ease), box-shadow .5s var(--ease); }
-  .top-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
-  .pips { display: flex; align-items: center; gap: 4px; margin-right: 8px; }
-  .pips i { width: 8px; height: 8px; border-radius: 1px; background: var(--line); transition: background .4s var(--ease); }
-  .pips i.on { background: var(--lamp); }
-  @media (max-width: 420px) { .pips b { display: none; } .pips { margin-right: 2px; } .wordmark h1 { font-size: 13px !important; } }
-  .pips b { font-size: 10px; font-weight: 400; color: var(--muted); margin-left: 4px; min-width: 2ch; }
-  .icon-btn {
-    height: 36px; min-width: 36px; padding: 0 10px; border-radius: 10px;
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    background: var(--surface-2); border: 1px solid transparent;
-    font-size: 11px; color: var(--muted);
-    transition: background .2s var(--ease), color .2s var(--ease), transform .12s var(--ease);
-  }
-  .icon-btn:hover { background: var(--surface); color: var(--text); }
-  .icon-btn:active { transform: scale(.94); }
-  .icon-btn .count { color: var(--text); }
+  .top h1, .top h2 { font-weight: 650; font-size: 16px; white-space: nowrap; margin-right: auto; }
+  .link { height: 44px; padding: 0 10px; font-weight: 550; white-space: nowrap; border-radius: 22px; }
+  .link b { font-weight: 550; color: var(--soft); font-variant-numeric: tabular-nums; margin-left: 3px; }
+  @media (hover: hover) { .link:hover { background: var(--chip); } }
 
-  /* ── studio layout ───────────────────────────────────────── */
-  .studio { flex: 1; display: grid; place-items: center; padding: 8px 16px 28px; }
-  .studio-inner {
-    width: 100%; max-width: 1120px;
-    display: grid; grid-template-columns: 1fr; justify-items: center; gap: 26px;
+  @media (max-width: 430px) {
+    .top { padding-left: 20px; padding-right: 14px; } .top h1, .top h2, .link { font-size: 15px; } .link { padding: 0 7px; } .switch { width: 38px !important; }
   }
-  @media (min-width: 900px) {
-    .studio-inner { grid-template-columns: auto minmax(300px, 340px); align-items: center; justify-content: center; gap: 64px; }
+  @media (max-width: 374px) { .studio .top h1 { opacity: 0; width: 0; } }
+
+  /* the light switch on the wall */
+  .switch { width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
+  .switch span { width: 24px; height: 36px; border-radius: 4px; background: #F7F3EC; box-shadow: 0 2px 4px var(--shade), inset 0 0 0 1px rgba(0,0,0,.10); display: grid; place-items: center; }
+  .switch i { width: 10px; height: 18px; border-radius: 2px; background: linear-gradient(#fff 50%, #CFC8BC 50%); box-shadow: 0 0 0 1px rgba(0,0,0,.18); transition: background .1s; }
+  :root[data-lights="dark"] .switch i { background: linear-gradient(#B9B2A6 50%, #F4EFE6 50%); }
+
+  /* ── Studio layout. --S is the size of the painting ── */
+  .studio { --S: min(100vw - 40px, max(100dvh * .43, 270px), 640px); }
+  .hang {
+    position: relative; min-height: 100dvh; padding: var(--top) 20px calc(24px + env(safe-area-inset-bottom));
+    display: grid; justify-content: center; align-content: start;
+    grid-template: "clock" auto "stage" auto "strip" var(--strip, 60px) "panel" auto / minmax(0, var(--S));
+  }
+  .clock { grid-area: clock; position: relative; z-index: 4; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 0 calc(var(--S) * .024 + 24px); }
+  .stage { grid-area: stage; }
+  .panel { grid-area: panel; position: relative; z-index: 4; display: flex; flex-direction: column; gap: 16px; }
+  @media (min-width: 700px) { .studio { --S: min(100vw - 80px, 100dvh * .5, 720px); } }
+  @media (min-width: 880px), (min-width: 640px) and (min-aspect-ratio: 5/4) {
+    .studio { --S: min(54vw, 100dvh - var(--top) - max(84px, 16dvh), 780px); }
+    .hang {
+      min-height: 0;
+      grid-template: "stage clock" auto "stage panel" 1fr / var(--S) minmax(0, 400px);
+      column-gap: clamp(28px, 5vw, 84px); padding-bottom: 0; align-content: start;
+    }
+    .clock { flex-direction: column-reverse; align-items: flex-start; justify-content: flex-start; gap: 6px; padding-bottom: 18px; }
+    .panel { justify-content: space-between; gap: 20px; }
   }
 
-  /* ── stage: spotlight + frame + mat + canvas ─────────────── */
-  .stage { position: relative; padding-top: 18px; }
-  .stage::before {
-    content: ''; position: absolute; left: 50%; top: -60px; transform: translateX(-50%);
-    width: 150%; height: 130%; pointer-events: none; z-index: 0;
-    background: radial-gradient(ellipse 30% 42% at 50% 44%, rgba(var(--spot), calc(.05 + var(--spot-max) * var(--lit))) 0%, transparent 100%);
-    transition: background .8s var(--ease);
+  /* the time, like vinyl lettering on a gallery wall */
+  .time { display: flex; font-weight: 600; font-stretch: 75%; font-size: min(104px, (var(--S) - 92px) / 2.12); line-height: .8; flex: none; letter-spacing: -.02em; margin-left: -4px; padding-top: 14px; }
+  .time i { font-style: normal; width: .475em; text-align: center; }
+  .time i.c { width: .22em; transform: translateY(-.05em); }
+  .running .time i.c { animation: blink 2s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  @media (min-width: 700px) { .time { font-size: 150px; } }
+  @media (min-width: 880px), (min-width: 640px) and (min-aspect-ratio: 5/4) { .time { font-size: clamp(84px, min(15.5vw, 25dvh), 184px); padding-top: 0; } }
+
+  /* the little hanging sign says which mode you are in */
+  .sign { position: relative; width: 78px; padding-top: 24px; transform-origin: 50% 0; }
+  .sign::before { content: ''; position: absolute; top: 0; left: 14px; right: 14px; height: 25px; background: linear-gradient(to top right, transparent 48.5%, var(--ink) 48.5% 51.5%, transparent 51.5%) left / 50% 100% no-repeat, linear-gradient(to top left, transparent 48.5%, var(--ink) 48.5% 51.5%, transparent 51.5%) right / 50% 100% no-repeat; opacity: .55; }
+  .sign span { display: block; text-align: center; padding: 5px 0 6px; border-radius: 3px; background: var(--label); color: var(--label-ink); font-weight: 650; font-size: 14px; box-shadow: 0 3px 6px -1px var(--shade); }
+  .sign.swing { animation: swing 1.5s ease-out; }
+  @keyframes swing { 0% { transform: rotate(13deg); } 25% { transform: rotate(-9deg); } 50% { transform: rotate(5deg); } 75% { transform: rotate(-2deg); } 100% { transform: none; } }
+
+  /* the painting: a stretched canvas that gets its frame when it's done */
+  .stage { position: relative; width: var(--S); aspect-ratio: 1; }
+  .stage::before { /* picture light, brighter as the painting fills in */
+    content: ''; position: absolute; left: 50%; top: -30%; width: 190%; height: 160%; transform: translateX(-50%); pointer-events: none;
+    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255, 224, 178, .34) 30%, rgba(255, 224, 178, .20) 55%, rgba(255, 224, 178, .07) 78%, transparent 100%);
+    opacity: calc(var(--glow) * (.35 + .65 * var(--lit))); transition: opacity .8s var(--ease);
   }
-  .lamp-bar {
-    position: absolute; left: 50%; top: 0; transform: translateX(-50%);
-    width: 84px; height: 7px; border-radius: 0 0 6px 6px; background: var(--frame); z-index: 2;
-    box-shadow: 0 2px 0 rgba(255,255,255,.04);
-  }
-  .lamp-bar::after {
-    content: ''; position: absolute; left: 8px; right: 8px; bottom: -2px; height: 2px; border-radius: 2px;
-    background: rgba(var(--spot), calc(.25 + .75 * var(--lit)));
-    box-shadow: 0 0 10px rgba(var(--spot), calc(.3 * var(--lit)));
-  }
-  .frame {
-    --size: min(88vw, 52vh, 600px);
-    position: relative; z-index: 1;
-    width: var(--size); aspect-ratio: 1;
-    padding: calc(var(--size) * .028);
-    background: var(--frame);
-    border-radius: 4px;
-    box-shadow: 0 40px 70px -28px var(--shadow), 0 2px 0 rgba(255,255,255,.05) inset, 0 0 0 1px rgba(255,255,255,.03) inset;
-  }
-  @media (min-width: 900px) { .frame { --size: min(54vw, 72vh, 620px); } }
+  .lamp { position: absolute; z-index: 3; left: 50%; top: calc(var(--S) * -.024 - 13px); width: 26%; height: 6px; transform: translateX(-50%); border-radius: 3px; background: #8F6F3F; box-shadow: 0 1px 0 rgba(255,255,255,.3) inset, 0 2px 3px var(--shade); }
+  .lamp::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 4px; height: 7px; margin-left: -2px; background: inherit; }
+  .lamp::after { content: ''; position: absolute; left: 6px; right: 6px; top: 100%; height: 2px; background: #FFE9C4; opacity: calc(var(--glow) * .9 + .1); }
   .mat {
-    position: relative; width: 100%; height: 100%;
-    padding: 6.5%;
+    position: relative; width: 100%; height: 100%; padding: 6.5%;
     background-color: var(--paper);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .3 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    box-shadow: inset 0 3px 10px rgba(0,0,0,.28), inset 0 0 0 1px rgba(0,0,0,.08);
+    box-shadow: 0 1px 0 #fff inset, -1px 0 0 rgba(0,0,0,.10) inset, 0 -2px 0 rgba(0,0,0,.14) inset, 0 5px 8px -2px var(--shade), 0 26px 40px -16px var(--shade);
   }
   .mat canvas { display: block; width: 100%; height: 100%; }
   #offscreenCanvas { display: none; }
-  .start-btn {
-    position: absolute; inset: 0; margin: auto; width: 76px; height: 76px; border-radius: 50%;
-    border: 1px dashed rgba(58,50,38,.35); background: transparent; color: rgba(58,50,38,.55);
-    display: grid; place-items: center;
-    transition: opacity .4s var(--ease), transform .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease);
-  }
-  .start-btn:hover { color: rgba(58,50,38,.9); border-color: rgba(58,50,38,.6); transform: scale(1.05); }
-  .start-btn svg.i { width: 26px; height: 26px; margin-left: 3px; }
-  .start-btn.gone { opacity: 0; pointer-events: none; transform: scale(.9); }
-  .mat-hit { position: absolute; inset: 0; background: transparent; border: 0; padding: 0; }
-  .progress-rail {
-    position: absolute; left: 0; right: 0; bottom: -14px; height: 2px; border-radius: 2px; background: var(--line); overflow: hidden; z-index: 1;
-  }
-  .progress-rail span { display: block; height: 100%; width: 0%; background: var(--accent); transition: background .5s var(--ease); }
+  .mat-hit { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .frame { position: absolute; z-index: 2; inset: -2.4%; border: calc(var(--S) * .026) solid #4B3A2C; border-color: #5B4736 #48382B #35291F #503E2F; box-shadow: 0 0 0 1px rgba(0,0,0,.25), inset 0 3px 7px rgba(0,0,0,.35), 0 30px 44px -18px var(--shade); opacity: 0; transform: scale(1.07) translateY(-2%); pointer-events: none; transition: opacity .5s var(--ease), transform .7s cubic-bezier(.3, 1.4, .5, 1); }
+  .done .frame { opacity: 1; transform: none; }
 
-  /* ── side panel ──────────────────────────────────────────── */
-  .panel { width: min(100%, 420px); display: flex; flex-direction: column; gap: 18px; }
-  .status { display: flex; align-items: center; justify-content: space-between; }
-  .chip {
-    font-size: 8px; letter-spacing: .06em; padding: 7px 9px 6px; border-radius: 6px;
-    color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent);
-    transition: color .5s var(--ease), background .5s var(--ease);
-  }
-  .pct { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .time {
-    font-size: clamp(56px, 9vw, 84px); line-height: .95; letter-spacing: -.04em; font-weight: 400;
-    font-variant-numeric: tabular-nums; text-align: left;
-  }
-  .time .colon { opacity: .35; }
-  .running .time .colon { animation: blink 1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: .12; } }
-  .controls { display: flex; align-items: center; gap: 8px; }
-  .play {
-    height: 52px; flex: 1; border-radius: 14px; border: 0;
-    background: var(--accent); color: var(--void);
-    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-    font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-    box-shadow: 0 10px 24px -12px var(--accent);
-    transition: background .5s var(--ease), transform .12s var(--ease), box-shadow .5s var(--ease);
-  }
-  .play:active { transform: scale(.97); }
-  .play svg.i { fill: currentColor; stroke: none; }
-  .ctl {
-    height: 52px; width: 52px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: var(--muted);
-    display: inline-grid; place-items: center;
-    transition: color .2s var(--ease), border-color .2s var(--ease), background .2s var(--ease), transform .12s var(--ease), width .25s var(--ease);
-  }
-  .ctl:hover { color: var(--text); background: var(--surface-2); }
-  .ctl:active { transform: scale(.94); }
-  .ctl:disabled { opacity: .35; pointer-events: none; }
-  .ctl.armed { width: 92px; color: var(--lamp); border-color: var(--lamp); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-  .ctl.sketch.on { color: var(--sun); border-color: var(--sun); }
+  /* the painting mirrored in the polished floor */
+  #mirror { position: absolute; top: var(--floor-y); height: calc(var(--S) * .5); width: var(--S); transform: scaleY(-1); opacity: .2; filter: blur(9px); pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000); mask-image: linear-gradient(transparent, #000); }
+  :root[data-lights="dark"] #mirror { opacity: .2; }
 
-  /* placard = museum wall label */
-  .placard {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
-    padding: 18px 18px 16px; position: relative; overflow: hidden;
-    transition: background .5s var(--ease), border-color .5s var(--ease);
-  }
-  .placard h2 { font-size: 18px; line-height: 1.3; min-height: 1.3em; word-break: break-word; }
-  .placard .by { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 1.4em; }
-  .swatches { display: flex; gap: 6px; margin-top: 14px; }
-  .swatches i {
-    width: 22px; height: 22px; border-radius: 50%;
-    border: 1px dashed var(--line); background: transparent;
-    transform: scale(.82); transition: background .6s var(--ease), border-color .6s var(--ease), transform .4s var(--ease);
-  }
-  .swatches i.on { border: 1px solid rgba(0,0,0,.12); transform: scale(1); }
-  .reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .6s var(--ease); }
-  .reveal > div { overflow: hidden; }
-  .placard.done .reveal { grid-template-rows: 1fr; }
-  .medium { font-size: 11px; color: var(--muted); margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-  .desc { font-size: 12px; line-height: 1.7; margin: 8px 0 0; }
-  .actions { display: flex; gap: 8px; margin-top: 16px; }
-  .btn {
-    flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2);
-    font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-    transition: background .2s var(--ease), transform .12s var(--ease), border-color .2s var(--ease);
-  }
-  .btn:hover { background: var(--void); }
-  .btn:active { transform: scale(.97); }
-  .btn.primary { background: var(--dawn); border-color: var(--dawn); color: var(--void); }
+  /* everything small and alive is drawn here, in chunky pixels */
+  #life, #life2 { position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; z-index: 3; }
 
-  /* ── overlays ────────────────────────────────────────────── */
-  .scrim { position: fixed; inset: 0; z-index: 40; background: rgba(10,8,14,.55); opacity: 0; pointer-events: none; transition: opacity .28s var(--ease); }
+  /* ── Buttons ── */
+  .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .btn { height: 48px; padding: 0 16px; border-radius: 24px; font-weight: 600; background: var(--chip); white-space: nowrap; transition: transform .12s var(--ease), background .2s; }
+  .btn:active { transform: scale(.96); }
+  .btn.main { min-width: 122px; padding: 0 28px; font-size: 17px; background: var(--ink); color: var(--room); }
+  .btn.armed { background: var(--dot); color: #fff; }
+  .btn[hidden] { display: none; }
+
+  /* ── Wall label: letters fill in as the painting does ── */
+  .label { background: var(--label); color: var(--label-ink); border-radius: 2px; padding: 16px 18px 14px; box-shadow: 0 1px 1px var(--shade), 0 8px 14px -8px var(--shade); }
+  @media (min-width: 880px), (min-width: 640px) and (min-aspect-ratio: 5/4) { .label { width: min(100%, 320px); } }
+  .label h2 { font-weight: 650; font-size: 19px; line-height: 1.22; text-wrap: balance; }
+  .by { margin-top: 3px; color: var(--label-soft); }
+  .word { white-space: nowrap; }
+  .word u { display: inline-block; width: .5em; margin-right: .09em; height: .78em; border-bottom: 2px solid currentColor; opacity: .32; text-decoration: none; }
+  .more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .6s var(--ease); }
+  .more > div { overflow: hidden; }
+  .done .more { grid-template-rows: 1fr; }
+  .more p { font-size: 14px; line-height: 1.5; font-weight: 450; padding-top: 10px; }
+  .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; min-height: 14px; color: var(--label-soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .dots { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.17); }
+  .dots i.on { background: var(--dot); box-shadow: 0 1px 1px rgba(0,0,0,.3); }
+  .dots i.new { animation: stick .45s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes stick { from { transform: scale(2.6); opacity: 0; } }
+  @media (max-height: 480px) { .btn { height: 42px; } .label { padding: 10px 14px; } .label h2 { font-size: 16px; } .more p { font-size: 12.5px; line-height: 1.4; padding-top: 6px; } .foot { margin-top: 8px; } .panel { gap: 10px !important; } .top { --top: 48px; } .studio { --top: 48px; } }
+
+  /* ── Collection room ── */
+  .collection { overflow: hidden; --P: min(74vw, 52dvh, 500px); --drop: 2dvh; --floor-y: calc(var(--top) + var(--drop) + var(--P) + max(108px, 15dvh)); }
+  @media (max-aspect-ratio: 1/1) { .collection { --drop: 7dvh; --floor-y: calc(var(--top) + var(--drop) + var(--P) + max(130px, 23dvh)); } }
+  .walk { position: absolute; inset: 0; overflow: auto hidden; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .walk::-webkit-scrollbar { display: none; }
+  .row { position: relative; width: max-content; height: 100%; display: flex; gap: clamp(44px, 8vw, 110px); padding: calc(var(--top) + var(--drop)) max(9vw, 28px) 0; }
+  .piece { scroll-snap-align: center; width: var(--P); flex: none; text-align: left; display: block; align-self: flex-start; }
+  .piece:disabled { cursor: default; opacity: 1; color: inherit; }
+  .hung { position: relative; width: 100%; aspect-ratio: 1; }
+  .hung .pic { position: absolute; inset: 0; border: calc(var(--P) * .026) solid; border-color: #5B4736 #48382B #35291F #503E2F; background: var(--paper); box-shadow: 0 3px 6px -1px var(--shade), 0 20px 30px -14px var(--shade); overflow: hidden; }
+  .hung img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hints { display: flex; gap: 7px; }
+  .hints i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); }
+  .sheet { /* dust sheet over a painting you haven't made yet */
+    position: absolute; inset: -3.5% -3.5% 1.5%; transform-origin: 50% 0; transition: transform .5s cubic-bezier(.3, 1.3, .5, 1);
+    background:
+      linear-gradient(rgba(255,255,255,.55), transparent 9%),
+      linear-gradient(90deg, rgba(80,66,48,.26), transparent 7% 14%, rgba(80,66,48,.16) 19%, transparent 26% 37%, rgba(80,66,48,.13) 43%, transparent 47% 59%, rgba(80,66,48,.20) 64%, transparent 71% 82%, rgba(80,66,48,.14) 88%, transparent 92%, rgba(80,66,48,.28)),
+      #E9E2D5;
+    clip-path: url(#hem);
+  }
+  :root[data-lights="dark"] .sheet { filter: brightness(.62); }
+  .piece:not(:disabled):hover .sheet, .piece:focus-visible .sheet { transform: scaleY(.86); }
+  .tag { display: block; margin-top: calc(var(--P) * .026 + 10px); font-weight: 600; font-size: 16px; line-height: 1.25; }
+  .tag small { display: block; font-weight: 450; font-size: 14px; color: var(--soft); margin-top: 2px; }
+
+  /* ── Supplies ── */
+  .scrim { position: fixed; inset: 0; z-index: 40; background: rgba(12, 10, 8, .42); opacity: 0; pointer-events: none; transition: opacity .3s var(--ease); }
   .scrim.open { opacity: 1; pointer-events: auto; }
-  .drawer {
-    position: fixed; top: 0; bottom: 0; right: 0; z-index: 50; width: min(380px, 92vw);
-    background: var(--surface); border-left: 1px solid var(--line);
-    box-shadow: -24px 0 48px -24px rgba(0,0,0,.5);
-    transform: translateX(105%); visibility: hidden; transition: transform .32s var(--ease), visibility 0s .32s;
-    display: flex; flex-direction: column;
+  .supplies {
+    position: fixed; z-index: 50; background: #F6F2EA; color: #1F1B17; color-scheme: light; --ink: #1F1B17;
+    display: flex; flex-direction: column; visibility: hidden; transition: transform .42s cubic-bezier(.3, .9, .3, 1), visibility 0s .42s;
+    inset: auto 0 0; max-height: 88dvh; border-radius: 18px 18px 0 0; transform: translateY(102%);
+    padding-bottom: env(safe-area-inset-bottom);
   }
-  .drawer.open { transform: none; visibility: visible; transition: transform .32s var(--ease); }
-  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 12px; }
-  .sheet-head h3 { font-size: 16px; }
-  .drawer-body { flex: 1; overflow-y: auto; padding: 4px 18px 18px; display: flex; flex-direction: column; gap: 22px; }
-  .group-label { font-size: 10px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
-  .row { display: grid; grid-template-columns: 74px 1fr 46px; align-items: center; gap: 10px; font-size: 12px; min-height: 34px; }
-  .row output { text-align: right; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-  input[type=range] { width: 100%; accent-color: var(--accent); }
-  .seg { display: grid; gap: 6px; }
-  .seg.c3 { grid-template-columns: repeat(3, 1fr); }
-  .seg.c5 { grid-template-columns: repeat(5, 1fr); }
-  .seg button {
-    height: 64px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-    font-size: 10px; transition: border-color .2s var(--ease), color .2s var(--ease), background .2s var(--ease);
-  }
-  .seg button svg { width: 22px; height: 22px; }
-  .seg button.on { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 10%, var(--surface-2)); }
-  .seg.c5 button span { display: none; }
-  .seg.c5 button { height: 48px; }
-  .switch { width: 44px; height: 26px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); position: relative; padding: 0; justify-self: end; transition: background .25s var(--ease), border-color .25s var(--ease); }
-  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: transform .25s var(--ease), background .25s var(--ease); }
-  .switch[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 25%, var(--surface-2)); border-color: var(--accent); }
-  .switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--accent); }
-  .row.toggle { grid-template-columns: 1fr auto; }
-  .drawer-foot { padding: 14px 18px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
-  .drawer-foot .btn { width: 100%; height: 46px; background: var(--accent); border-color: var(--accent); color: var(--void); }
+  .supplies.open { transform: none; visibility: visible; transition: transform .42s cubic-bezier(.3, .9, .3, 1); }
+  @media (min-width: 700px) { .supplies { inset: 0 0 0 auto; width: 400px; max-height: none; border-radius: 0; transform: translateX(102%); } }
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 6px 22px; font-weight: 650; font-size: 18px; }
+  .x { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; }
+  .x svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
+  .trays { flex: 1; overflow-y: auto; padding: 4px 22px 20px; display: flex; flex-direction: column; gap: 20px; }
+  .scrap { display: block; width: 100%; aspect-ratio: 330 / 150; background: var(--paper); box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 8px 14px -8px rgba(60,40,20,.4); transform: rotate(-.7deg); }
+  .pick { display: grid; gap: 6px; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .pick button { height: 48px; border-radius: 24px; background: #E7E0D3; font-weight: 600; }
+  .pick button.on, .pick button.on:hover { background: #1F1B17; color: #F6F2EA; }
+  .pick.path button { height: 66px; border-radius: 14px; font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .pick.path svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .slide { display: grid; grid-template-columns: 74px 1fr 48px; align-items: center; gap: 12px; min-height: 44px; font-weight: 550; }
+  .slide output { text-align: right; font-variant-numeric: tabular-nums; color: #6A635A; }
+  .slide.two { grid-template-columns: 1fr auto; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: #CFC6B6; }
+  input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: #CFC6B6; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: #1F1B17; }
+  input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #1F1B17; }
+  .toggle { width: 52px; height: 32px; border-radius: 16px; background: #CFC6B6; position: relative; transition: background .2s; }
+  .toggle::after { content: ''; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s var(--ease); }
+  .toggle[aria-checked="true"] { background: #1F1B17; }
+  .toggle[aria-checked="true"]::after { transform: translateX(20px); }
+  .apply { padding: 12px 22px 18px; }
+  .apply .btn { width: 100%; background: #1F1B17; color: #F6F2EA; }
 
-  .gallery {
-    position: fixed; z-index: 50; left: 50%; top: 50%; width: min(860px, 94vw); max-height: 88dvh;
-    transform: translate(-50%, -46%) scale(.98); opacity: 0; pointer-events: none;
-    background: var(--void); border: 1px solid var(--line); border-radius: 18px;
-    box-shadow: 0 40px 80px -30px rgba(0,0,0,.7);
-    transition: transform .3s var(--ease), opacity .3s var(--ease);
-    display: flex; flex-direction: column;
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   }
-  .gallery.open { transform: translate(-50%, -50%); opacity: 1; pointer-events: auto; }
-  .wall { overflow-y: auto; padding: 8px 22px 26px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 20px; }
-  .piece { background: none; border: 0; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 10px; }
-  .piece:disabled { cursor: default; }
-  .piece .pf { aspect-ratio: 1; padding: 7px; background: var(--frame); border-radius: 3px; box-shadow: 0 16px 30px -16px var(--shadow); transition: transform .2s var(--ease); }
-  .piece:not(:disabled):hover .pf { transform: translateY(-3px); }
-  .piece .pm { width: 100%; height: 100%; padding: 9%; background: var(--paper); box-shadow: inset 0 2px 5px rgba(0,0,0,.25); }
-  .piece img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .piece .locked { width: 100%; height: 100%; display: flex; flex-direction: column; }
-  .piece .locked i { flex: 1; opacity: .5; }
-  .piece .t { font-size: 11px; line-height: 1.4; word-break: break-word; }
-  .piece .a { font-size: 10px; color: var(--muted); margin-top: -6px; }
-  .piece.current .pf { outline: 2px solid var(--accent); outline-offset: 3px; }
-
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
 </head>
 <body>
 
-<header class="top">
-  <div class="wordmark"><span class="dot"></span><h1 style="font-size:15px">Paint Pomodoro</h1></div>
-  <div class="top-right">
-    <div class="pips" id="pips" title="Focus sessions today"><i></i><i></i><i></i><i></i><b id="pipCount">0</b></div>
-    <button class="icon-btn" id="openGalleryBtn" aria-label="Collection" title="Collection (G)">
-      <svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      <span class="count" id="collectionBadgeCount">0/5</span>
-    </button>
-    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme" title="Theme">
-      <svg class="i" viewBox="0 0 24 24" id="themeIcon"></svg>
-    </button>
-    <button class="icon-btn" id="openSettingsBtn" aria-label="Studio settings" title="Studio (S)">
-      <svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
-    </button>
-  </div>
-</header>
+<div class="rooms" id="rooms">
 
-<main class="studio">
-  <div class="studio-inner">
+  <!-- ROOM 1: the studio -->
+  <main class="room studio" id="studio"><div class="scene">
+    <div class="daylight"></div>
+    <div class="floor"></div>
+    <canvas id="mirror" width="120" height="120" aria-hidden="true"></canvas>
 
-    <section class="stage" aria-label="Canvas">
-      <div class="lamp-bar"></div>
-      <div class="frame">
-        <div class="mat">
+    <header class="top">
+      <h1>Paint Pomodoro</h1>
+      <button class="link" id="openGalleryBtn" title="G">Collection <b id="collectionBadgeCount">0/5</b></button>
+      <button class="link" id="openSettingsBtn" title="S">Supplies</button>
+      <button class="switch" id="themeBtn" role="switch" aria-label="Lights" title="L"><span><i></i></span></button>
+    </header>
+
+    <div class="hang">
+      <section class="clock" aria-label="Timer">
+        <div class="time" id="time" role="timer"></div>
+        <div class="sign" id="sign"><span id="modeChip">Focus</span></div>
+      </section>
+
+      <section class="stage" id="stage" aria-label="Painting">
+        <div class="lamp"></div>
+        <div class="mat" id="mat">
           <canvas id="paintCanvas" width="1200" height="1200"></canvas>
           <canvas id="offscreenCanvas" width="1200" height="1200"></canvas>
           <button class="mat-hit" id="matHit" aria-label="Start or pause"></button>
-          <button class="start-btn" id="startBtn" aria-label="Start focus">
-            <svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>
-          </button>
         </div>
-        <div class="progress-rail"><span id="rail"></span></div>
-      </div>
-    </section>
+        <div class="frame"></div>
+      </section>
 
-    <section class="panel">
-      <div class="status">
-        <span class="chip pixel" id="modeChip">FOCUS</span>
-        <span class="pct" id="pct">000%</span>
-      </div>
+      <section class="panel">
+        <div class="controls">
+          <button class="btn main" id="mainActionBtn">Start</button>
+          <button class="btn" id="metaNextBtn">Next painting</button>
+          <button class="btn" id="skipBtn">Finish</button>
+          <button class="btn" id="resetBtn" title="R">Reset</button>
+          <button class="btn" id="quickSketchBtn" title="Q">Quick sketch</button>
+        </div>
+        <article class="label">
+          <h2 id="metaTitle"></h2>
+          <div class="by" id="metaArtist"></div>
+          <div class="more"><div>
+            <p id="metaDesc"></p>
+          </div></div>
+          <div class="foot"><span id="pct"></span><span class="dots" id="pips"></span></div>
+        </article>
+      </section>
+    </div>
 
-      <div class="time" id="timeWrap"><span id="tMin">25</span><span class="colon">:</span><span id="tSec">00</span></div>
+    <canvas id="life" aria-hidden="true"></canvas>
+  </div></main>
 
-      <div class="controls">
-        <button class="ctl" id="resetBtn" aria-label="Reset canvas" title="Reset (R)">
-          <svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-        </button>
-        <button class="play" id="mainActionBtn">
-          <svg class="i" viewBox="0 0 24 24" id="playIcon"></svg>
-          <span id="mainActionLabel">Focus</span>
-        </button>
-        <button class="ctl" id="skipBtn" aria-label="Finish wash now" title="Finish now">
-          <svg class="i" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/></svg>
-        </button>
-        <button class="ctl sketch" id="quickSketchBtn" aria-label="Quick sketch, 15 seconds" title="Quick sketch (Q)">
-          <svg class="i" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-        </button>
-      </div>
+  <!-- ROOM 2: your collection -->
+  <section class="room collection" id="galleryModal" aria-label="Collection" inert>
+    <div class="daylight"></div>
+    <div class="floor"></div>
+    <div class="walk" id="walk"><div class="row" id="galleryGrid"></div></div>
+    <header class="top">
+      <h2>Collection <span id="galleryCount"></span></h2>
+      <button class="link" id="closeGalleryBtn">Back to the studio</button>
+    </header>
+  </section>
+</div>
 
-      <article class="placard" id="placard">
-        <h2 id="metaTitle"></h2>
-        <div class="by" id="metaArtist"></div>
-        <div class="swatches" id="swatches"><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="reveal"><div>
-          <div class="medium" id="metaMedium"></div>
-          <p class="desc" id="metaDesc"></p>
-          <div class="actions">
-            <button class="btn" id="metaNextBtn">Next canvas</button>
-          </div>
-        </div></div>
-      </article>
-    </section>
-
-  </div>
-</main>
+<!-- the wavy hem of the dust sheets -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="hem" clipPathUnits="objectBoundingBox"><path d="M.025 .012 Q.5 -.006 .975 .012 Q.985 .5 1 .955 C.965 1.01 .925 1 .885 .965 C.845 .945 .82 .995 .77 .99 C.72 .985 .71 .945 .655 .955 C.6 .965 .6 1 .54 .995 C.48 .985 .475 .945 .42 .955 C.365 .965 .36 1.005 .3 .995 C.245 .985 .235 .945 .185 .957 C.135 .97 .115 1.01 .07 .995 C.03 .985 .02 .97 0 .955 Q.015 .5 .025 .012 Z"/></clipPath></svg>
 
 <div class="scrim" id="scrim"></div>
 
-<!-- Studio settings drawer -->
-<aside class="drawer" id="settingsDrawer" aria-label="Studio settings">
-  <div class="sheet-head">
-    <h3>Studio</h3>
-    <button class="icon-btn" id="closeSettingsBtn" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<!-- Supplies: everything you can adjust -->
+<aside class="supplies" id="settingsDrawer" aria-label="Supplies" inert>
+  <div class="bar">Supplies
+    <button class="x" id="closeSettingsBtn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
-  <div class="drawer-body">
-    <div>
-      <div class="group-label">Timer</div>
-      <label class="row">Focus<input id="inputFocusMin" type="range" min="5" max="60" step="5" value="25"><output id="labelFocusMin">25m</output></label>
-      <label class="row">Break<input id="inputBreakMin" type="range" min="1" max="30" step="1" value="5"><output id="labelBreakMin">5m</output></label>
+  <div class="trays">
+    <canvas class="scrap" id="scrap" width="660" height="300" role="img" aria-label="Test strip with these settings"></canvas>
+    <div class="pick" id="renderStyleGroup" role="group" aria-label="Medium">
+      <button data-style="watercolor">Wash</button>
+      <button data-style="sharpness">Haze</button>
+      <button data-style="pointillism">Stipple</button>
     </div>
     <div>
-      <div class="group-label">Medium</div>
-      <div class="seg c3" id="renderStyleGroup">
-        <button data-style="watercolor"><svg class="i" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg><span>Wash</span></button>
-        <button data-style="sharpness"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/><circle cx="12" cy="12" r="3"/></svg><span>Haze</span></button>
-        <button data-style="pointillism"><svg class="i" viewBox="0 0 24 24"><circle cx="7" cy="7" r="1"/><circle cx="12" cy="7" r="1"/><circle cx="17" cy="7" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="17" cy="12" r="1"/><circle cx="7" cy="17" r="1"/><circle cx="12" cy="17" r="1"/><circle cx="17" cy="17" r="1"/></svg><span>Stipple</span></button>
-      </div>
+      <label class="slide" id="rowWet">Wetness<input id="inputBleedWetness" type="range" min="0.3" max="1.5" step="0.1"><output id="labelBleedWetness"></output></label>
+      <label class="slide" id="rowSpread">Spread<input id="inputBleedSpread" type="range" min="0.3" max="2.0" step="0.1"><output id="labelBleedSpread"></output></label>
+      <label class="slide">Density<input id="inputMaxSplats" type="range" min="50000" max="200000" step="10000"><output id="labelMaxSplats"></output></label>
+      <div class="slide two" id="rowRim"><span>Dark rim</span><button class="toggle" id="inputBleedFringe" role="switch" aria-checked="true" aria-label="Dark rim"></button></div>
+    </div>
+    <div class="pick path" id="growthPatternGroup" role="group" aria-label="Where the paint starts">
+      <button data-pattern="center"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="12" r="5.5" stroke-dasharray="2.5 2.5"/><circle cx="12" cy="12" r="10" stroke-dasharray="1 3.4"/></svg>Centre</button>
+      <button data-pattern="top-down"><svg viewBox="0 0 24 24"><path d="M4 4h16M4 8.5h16M4 13h9M12 16v5m-3-3 3 3 3-3"/></svg>Top</button>
+      <button data-pattern="scatter"><svg viewBox="0 0 24 24"><path d="M6 7h0M15 5h0M18.5 12.5h0M9.5 13.5h0M14 19h0M5 18h0M12 9h0" stroke-width="3.4"/></svg>Scatter</button>
+      <button data-pattern="spiral"><svg viewBox="0 0 24 24"><path d="M12 12a1.5 1.5 0 0 1 3 0 3 3 0 0 1-6 0 4.5 4.5 0 0 1 9 0 6 6 0 0 1-12 0 7.5 7.5 0 0 1 15 0"/></svg>Spiral</button>
+      <button data-pattern="inward"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2.5v5m-2-2 2 2 2-2M12 21.5v-5m-2 2 2-2 2 2"/></svg>Edges</button>
     </div>
     <div>
-      <div class="group-label">Path · <span id="pathName">center</span></div>
-      <div class="seg c5" id="growthPatternGroup">
-        <button data-pattern="center" aria-label="Center bleed"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="6" stroke-dasharray="2 2.5"/><circle cx="12" cy="12" r="10" stroke-dasharray="1 3"/></svg><span>Center</span></button>
-        <button data-pattern="top-down" aria-label="Top to bottom"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16M4 9h16M4 13h10"/><path d="M12 16v5m-3-3 3 3 3-3"/></svg><span>Top-down</span></button>
-        <button data-pattern="scatter" aria-label="Scatter"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="7" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="18" cy="13" r="1"/><circle cx="9" cy="14" r="1"/><circle cx="13" cy="19" r="1"/><circle cx="5" cy="19" r="1"/></svg><span>Scatter</span></button>
-        <button data-pattern="spiral" aria-label="Spiral out"><svg class="i" viewBox="0 0 24 24"><path d="M12 12a1.5 1.5 0 0 1 3 0 3 3 0 0 1-6 0 4.5 4.5 0 0 1 9 0 6 6 0 0 1-12 0 7.5 7.5 0 0 1 15 0"/></svg><span>Spiral</span></button>
-        <button data-pattern="inward" aria-label="Inward squeeze"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v5m0 8v5M3 12h5m8 0h5"/></svg><span>Inward</span></button>
-      </div>
-    </div>
-    <div>
-      <div class="group-label">Bleed</div>
-      <label class="row">Wetness<input id="inputBleedWetness" type="range" min="0.3" max="1.5" step="0.1" value="0.7"><output id="labelBleedWetness">70%</output></label>
-      <label class="row">Spread<input id="inputBleedSpread" type="range" min="0.3" max="2.0" step="0.1" value="0.5"><output id="labelBleedSpread">0.5x</output></label>
-      <label class="row">Density<input id="inputMaxSplats" type="range" min="50000" max="200000" step="10000" value="120000"><output id="labelMaxSplats">120k</output></label>
-      <div class="row toggle"><span>Dark rim</span><button class="switch" id="inputBleedFringe" role="switch" aria-checked="true" aria-label="Dark rim"></button></div>
+      <label class="slide">Focus<input id="inputFocusMin" type="range" min="5" max="60" step="5"><output id="labelFocusMin"></output></label>
+      <label class="slide">Break<input id="inputBreakMin" type="range" min="1" max="30" step="1"><output id="labelBreakMin"></output></label>
     </div>
   </div>
-  <div class="drawer-foot"><button class="btn" id="saveSettingsBtn">Apply</button></div>
+  <div class="apply"><button class="btn" id="saveSettingsBtn">Apply</button></div>
 </aside>
 
-<!-- Gallery wall -->
-<section class="gallery" id="galleryModal" aria-label="Collection">
-  <div class="sheet-head">
-    <h3>Collection <span style="color:var(--muted);font-size:12px" id="galleryCount"></span></h3>
-    <button class="icon-btn" id="closeGalleryBtn" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-  </div>
-  <div class="wall" id="galleryGrid"></div>
-</section>
-
 <div class="sr" aria-live="polite" id="live"></div>
-
 <script>
-    // Authentic artwork library with genuine Great Wave off Kanagawa (Hokusai)
+    // ═══════════════════════════════════════════════════════════
+    //  KNOBS: safe things to change
+    // ═══════════════════════════════════════════════════════════
+    const KNOBS = {
+      visitors: 3,          // people who come to every finished painting (one more joins per focus session today)
+      maxVisitors: 8,       // the most people in the room at once
+      painter: { beret: '#2C3242', shirt: '#F3EEE3', stripe: '#B5483A', overalls: '#BF9140', splats: ['#3D6FA8', '#F3EEE3', '#7C2F2A'], skin: '#D9A07A', hair: '#5A3A26' },
+      painterSpeed: 30,     // how fast the painter's plank travels
+      repaintEvery: [2.2, 5], // seconds the painter stays in one spot (from, to)
+      sketchSeconds: 15     // length of a quick sketch
+    };
+
+    // The paintings. "url" is a picture in the art folder, "wall" is the wall colour behind it.
     const ART_COLLECTION = [
       {
         id: 'starry-night',
@@ -420,8 +389,9 @@
         artist: 'Vincent van Gogh',
         year: '1889',
         medium: 'Oil on canvas',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/1280px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg',
-        theme: { bg: '#edeae4', accent: '#1e3d59', baseGrad: ['#1d3557', '#e9c46a', '#457b9d', '#0b132b'] },
+        url: 'art/starry-night.jpg',
+        wall: '#D8C7A2',
+        theme: { palette: ['#121514', '#506d92', '#28376f', '#88968f', '#c6c98b'], accent: '#1e3d59', baseGrad: ['#1d3557', '#e9c46a', '#457b9d', '#0b132b'] },
         desc: 'Painted from his asylum window at Saint-Rémy-de-Provence, this post-impressionist masterpiece captures turbulent emotional spirals across a glowing sky.'
       },
       {
@@ -430,19 +400,21 @@
         artist: 'Katsushika Hokusai',
         year: 'c. 1831',
         medium: 'Polychrome woodblock print',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/The_Great_Wave_off_Kanagawa.jpg/1280px-The_Great_Wave_off_Kanagawa.jpg',
-        theme: { bg: '#edeae4', accent: '#1b3a4b', baseGrad: ['#0f2b3e', '#f4f1de', '#3d5a80', '#e07a5f'] },
+        url: 'art/great-wave.jpg',
+        wall: '#D3A892',
+        theme: { palette: ['#eee9d5', '#0e164c', '#979288', '#aec8cd', '#4e6e8b'], accent: '#1b3a4b', baseGrad: ['#0f2b3e', '#f4f1de', '#3d5a80', '#e07a5f'] },
         desc: 'The defining masterpiece of ukiyo-e printmaking, depicting a colossal clawing wave towering over oared fishing boats before Mount Fuji.'
       },
       {
         id: 'water-lilies',
-        title: 'Water Lilies',
+        title: 'Pond with Water Lilies',
         artist: 'Claude Monet',
-        year: '1919',
+        year: '1907',
         medium: 'Oil on canvas',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Claude_Monet_-_Water_Lilies_-_1919%2C_Metropolitan_Museum_of_Art.jpg/1280px-Claude_Monet_-_Water_Lilies_-_1919%2C_Metropolitan_Museum_of_Art.jpg',
-        theme: { bg: '#edeae4', accent: '#2d6a4f', baseGrad: ['#2d6a4f', '#7209b7', '#52b788', '#1b4332'] },
-        desc: "Captures Monet's beloved water garden in Giverny, showing morning light and cloud reflections floating across serene blossom-dotted waters."
+        url: 'art/water-lilies.jpg',
+        wall: '#BDB9D0',
+        theme: { palette: ['#adb2af', '#2a3334', '#6a7670', '#e5d9ce', '#a6ad4e'], accent: '#2d6a4f', baseGrad: ['#2d6a4f', '#7209b7', '#52b788', '#1b4332'] },
+        desc: "Monet's own water garden in Giverny, with dark trees and a bright patch of sky mirrored between the floating lilies."
       },
       {
         id: 'girl-pearl-earring',
@@ -450,18 +422,20 @@
         artist: 'Johannes Vermeer',
         year: 'c. 1665',
         medium: 'Oil on canvas',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/1024px-1665_Girl_with_a_Pearl_Earring.jpg',
-        theme: { bg: '#edeae4', accent: '#0077b6', baseGrad: ['#03045e', '#d4a373', '#0077b6', '#14213d'] },
+        url: 'art/girl-pearl-earring.jpg',
+        wall: '#A3B8BF',
+        theme: { palette: ['#2a2418', '#af936f', '#685234', '#eccdb2', '#92a8b6'], accent: '#0077b6', baseGrad: ['#03045e', '#d4a373', '#0077b6', '#14213d'] },
         desc: 'A mesmerizing Dutch Golden Age tronie displaying radiant gaze, an exotic oriental turban, and the soft shimmer of a drop pearl.'
       },
       {
         id: 'botanical-roses',
         title: 'Rosa Centifolia (The Hundred-Leaved Rose)',
         artist: 'Pierre-Joseph Redouté',
-        year: '1824',
+        year: '1817',
         medium: 'Color stipple engraving',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Pierre-Joseph_Redout%C3%A9_-_Rosa_Centifolia_bipinnata.jpg/1024px-Pierre-Joseph_Redout%C3%A9_-_Rosa_Centifolia_bipinnata.jpg',
-        theme: { bg: '#f6f0ee', accent: '#e63946', baseGrad: ['#e63946', '#fdfbf7', '#40916c', '#f4a261'] },
+        url: 'art/botanical-roses.jpg',
+        wall: '#B9C3A9',
+        theme: { palette: ['#fefefe', '#4c6954', '#ebafb2', '#71948c', '#c86773'], accent: '#e63946', baseGrad: ['#e63946', '#fdfbf7', '#40916c', '#f4a261'] },
         desc: 'Exquisite botanical illustration by the official court painter to Marie Antoinette and Empress Joséphine, known for velvety botanical washes.'
       }
     ];
@@ -473,7 +447,7 @@
     let timeRemaining = 25 * 60;
     let isActive = false;
     let isPaused = false;
-    let isTestMode = false;
+    let isTestMode = false; // true during a quick sketch
 
     let currentArtIndex = 0;
     let unlockedArtIds = [];
@@ -491,21 +465,23 @@
     let boundaryFluctuation = 0.55;
 
     const canvas = document.getElementById('paintCanvas');
-    const ctx = canvas.getContext('2d');
+    let ctx = canvas.getContext('2d');
     const offscreenCanvas = document.getElementById('offscreenCanvas');
-    const offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
+    let offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
 
     let drawnSplats = 0;
     let animationFrameId = null;
     let timerInterval = null;
     let offscreenImg = new Image();
 
-    // ── Persistence ───────────────────────────────────────────
+    // ── Persistence (same key as before, so nobody loses their collection) ──
     const STORE_KEY = 'paint-pomodoro.v2';
+    const WALL_KEY = 'paint-pomodoro.wall'; // small pictures of the paintings you made
     const settings = { focusMin: 25, breakMin: 5, growthPattern: 'center', renderStyle: 'watercolor', bleedWetness: 0.7, bleedSpread: 0.5, bleedFringe: true, maxSplats: 120000 };
-    let theme = 'dark';
+    let theme = 'light';
     let sessions = { day: '', count: 0 };
     const swatchCache = {};
+    let wallArt = {};
 
     function today() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
     function loadStore() {
@@ -515,14 +491,15 @@
         if (Array.isArray(s.unlocked)) unlockedArtIds = s.unlocked.filter(id => ART_COLLECTION.some(a => a.id === id));
         if (s.theme) theme = s.theme;
         if (s.sessions) sessions = s.sessions;
-        if (s.swatches) Object.assign(swatchCache, s.swatches);
+        if (s.swatches && s.swatchesV === 2) Object.assign(swatchCache, s.swatches);
         if (Number.isInteger(s.art) && ART_COLLECTION[s.art]) currentArtIndex = s.art;
       } catch (e) {}
+      try { wallArt = JSON.parse(localStorage.getItem(WALL_KEY) || '{}') || {}; } catch (e) { wallArt = {}; }
       if (sessions.day !== today()) sessions = { day: today(), count: 0 };
     }
     function saveStore() {
       try {
-        localStorage.setItem(STORE_KEY, JSON.stringify({ settings, unlocked: unlockedArtIds, theme, sessions, swatches: swatchCache, art: currentArtIndex }));
+        localStorage.setItem(STORE_KEY, JSON.stringify({ settings, unlocked: unlockedArtIds, theme, sessions, swatches: swatchCache, swatchesV: 2, art: currentArtIndex }));
       } catch (e) {}
     }
     function applySettings() {
@@ -844,12 +821,10 @@
     }
     function swatchesFor(art) {
       if (swatchCache[art.id]) return swatchCache[art.id];
-      const g = art.theme.baseGrad;
-      return [g[0], g[1], g[2], g[3], art.theme.accent];
+      return art.theme.palette;
     }
 
-    // ── ASCII "decode" for the wall label ─────────────────────
-    const GLYPHS = '#%&*+=/\\<>?~';
+    // ── Wall label: which letters to show at a given progress ──
     function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
     function orderFor(text, seed) {
       const idx = [];
@@ -862,125 +837,130 @@
       }
       return idx;
     }
-    const orderCache = {};
-    function decode(text, frac, seed, tick) {
-      const key = seed + '|' + text;
-      const order = orderCache[key] || (orderCache[key] = orderFor(text, key));
-      const n = Math.round(Math.max(0, Math.min(1, frac)) * order.length);
-      const shown = new Set(order.slice(0, n));
-      return [...text].map((c, i) => (c === ' ' || shown.has(i)) ? c : GLYPHS[(hashStr(key + i) + tick * (i % 3 + 1)) % GLYPHS.length]).join('');
+    // Returns HTML: known letters as text, unknown ones as a short pencil line
+    function pencilled(text, frac, seed) {
+      const order = orderFor(text, seed + text);
+      const shown = new Set(order.slice(0, Math.round(Math.max(0, Math.min(1, frac)) * order.length)));
+      let i = -1;
+      return text.split(' ').map(w => { i++; return '<span class="word">' + [...w].map(c => { const k = i++; return shown.has(k) ? c : '<u></u>'; }).join('') + '</span>'; }).join(' ');
     }
 
     // ── UI ───────────────────────────────────────────────────
     const $ = id => document.getElementById(id);
-    const ICONS = {
-      play: '<path d="M7 4l13 8-13 8z"/>',
-      pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
-      moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
-      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
-    };
-    let lastLabel = { t: '', a: '', pct: -1, sw: -1 };
+    const root = document.documentElement;
+    let last = {};
 
     function paintFrac() {
       if (isCompleted || mode === 'break') return 1;
       return Math.min(1, drawnSplats / maxSplats);
     }
 
-    // Called once per animation frame from the render loop
+    // Called once per animation frame from the render engine
     function uiFrame() {
       const p = paintFrac();
-      document.documentElement.style.setProperty('--lit', p.toFixed(3));
-      $('rail').style.width = (p * 100).toFixed(1) + '%';
-      const pct = Math.round(p * 100);
-      if (pct !== lastLabel.pct) { $('pct').textContent = String(pct).padStart(3, '0') + '%'; lastLabel.pct = pct; }
+      const lit = p.toFixed(2);
+      if (lit !== last.lit) { root.style.setProperty('--lit', lit); last.lit = lit; }
+      const pct = Math.floor(p * 100);
+      if (pct !== last.pct) { $('pct').textContent = pct > 0 && pct < 100 ? pct + '%' : ''; last.pct = pct; }
       renderLabel(p);
-      paintSwatches();
+      if ((isCompleted || mode === 'break') && !last.hung && drawnSplats >= maxSplats) { last.hung = true; keepPainting(); }
     }
 
     function renderLabel(p) {
       const art = ART_COLLECTION[currentArtIndex];
-      const live = isActive && !isPaused;
-      const tick = live ? Math.floor(performance.now() / 450) : 0;
       const done = isCompleted || mode === 'break';
-      const t = done ? art.title : decode(art.title, (p - 0.08) / 0.82, art.id, tick);
-      const a = done ? `${art.artist}, ${art.year}` : decode(`${art.artist}, ${art.year}`, (p - 0.45) / 0.5, art.id + 'a', tick);
-      if (t !== lastLabel.t) { $('metaTitle').textContent = t; lastLabel.t = t; }
-      if (a !== lastLabel.a) { $('metaArtist').textContent = a; lastLabel.a = a; }
+      const by = `${art.artist}, ${art.year}`;
+      const a = done ? 1 : (p - 0.08) / 0.82, b = done ? 1 : (p - 0.45) / 0.5;
+      const key = art.id + Math.round(Math.max(0, a) * 60) + '|' + Math.round(Math.max(0, b) * 60);
+      if (key === last.label) return;
+      last.label = key;
+      $('metaTitle').innerHTML = pencilled(art.title, a, art.id);
+      $('metaArtist').innerHTML = pencilled(by, b, art.id + 'a');
+      $('metaTitle').setAttribute('aria-label', done ? art.title : 'Hidden until it is painted');
+      $('metaArtist').setAttribute('aria-label', done ? by : 'Hidden');
     }
-
-    function paintSwatches(force) {
-      const p = paintFrac();
-      const lit = Math.min(5, Math.floor(p * 6 + 1e-9));
-      if (!force && lit === lastLabel.sw) return;
-      lastLabel.sw = lit;
-      const cols = swatchesFor(ART_COLLECTION[currentArtIndex]);
-      [...$('swatches').children].forEach((el, i) => {
-        const on = i < lit;
-        el.classList.toggle('on', on);
-        el.style.background = on ? cols[i] : 'transparent';
-      });
-    }
+    // The palette is shown as paint cans, drawn with the little people (see LIFE)
+    function paintSwatches() {}
 
     function formatTime(seconds) {
-      const m = Math.floor(seconds / 60).toString().padStart(2, '0');
-      const s = (seconds % 60).toString().padStart(2, '0');
-      return `${m}:${s}`;
+      return Math.floor(seconds / 60).toString().padStart(2, '0') + ':' + (seconds % 60).toString().padStart(2, '0');
     }
     function updateTimerUI() {
-      $('tMin').textContent = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
-      $('tSec').textContent = (timeRemaining % 60).toString().padStart(2, '0');
-      const tag = isCompleted ? '✓' : (mode === 'break' ? 'Break' : 'Focus');
-      document.title = (isActive || isPaused) ? `${formatTime(timeRemaining)} · ${tag}` : (isCompleted ? '✓ Unveiled · Paint Pomodoro' : 'Paint Pomodoro');
+      const t = formatTime(timeRemaining);
+      if (t !== last.time) {
+        $('time').innerHTML = [...t].map(c => `<i${c === ':' ? ' class="c"' : ''}>${c}</i>`).join('');
+        $('time').setAttribute('aria-label', t);
+        last.time = t;
+      }
+      const tag = mode === 'break' ? 'Break' : 'Focus';
+      document.title = (isActive || isPaused) ? `${t} · ${tag}` : (isCompleted ? '✓ Finished · Paint Pomodoro' : 'Paint Pomodoro');
     }
 
     function renderMode() {
-      const root = document.documentElement;
-      root.dataset.mode = isTestMode && mode === 'focus' ? 'sketch' : mode;
-      let chip = mode === 'break' ? 'BREAK' : (isTestMode ? 'SKETCH' : 'FOCUS');
-      if (isCompleted && mode === 'focus') chip = 'UNVEILED';
-      $('modeChip').textContent = chip;
-      $('quickSketchBtn').classList.toggle('on', isTestMode);
+      let word = mode === 'break' ? 'Break' : (isTestMode ? 'Sketch' : 'Focus');
+      if (isCompleted && mode === 'focus') word = 'Finished';
+      if ($('modeChip').textContent !== word) {
+        $('modeChip').textContent = word;
+        const s = $('sign'); s.classList.remove('swing'); void s.offsetWidth; s.classList.add('swing');
+      }
     }
 
     function updateMainButtonUI() {
-      const running = isActive && !isPaused;
-      $('playIcon').innerHTML = running ? ICONS.pause : ICONS.play;
-      let label;
-      if (running) label = 'Pause';
-      else if (isPaused) label = 'Resume';
-      else if (isCompleted && mode === 'focus') label = 'Break';
-      else label = mode === 'focus' ? 'Focus' : 'Break';
-      $('mainActionLabel').textContent = label;
+      const running = isActive && !isPaused, onBreak = mode === 'break', done = isCompleted && !onBreak, idle = !isActive && !done;
+      $('mainActionBtn').textContent = running ? 'Pause' : isPaused ? 'Resume' : done ? 'Take a break' : 'Start';
+      $('skipBtn').hidden = !isActive;
+      $('skipBtn').textContent = onBreak ? 'End break' : 'Finish';
+      $('resetBtn').hidden = idle && drawnSplats === 0;
+      if (!$('resetBtn').classList.contains('armed')) $('resetBtn').textContent = done ? 'Repaint' : 'Reset';
+      $('metaNextBtn').hidden = !done;
+      $('quickSketchBtn').hidden = isActive;
+      $('quickSketchBtn').textContent = isTestMode && idle ? 'Full session' : 'Quick sketch';
       document.body.classList.toggle('running', running);
-      $('startBtn').classList.toggle('gone', isActive || drawnSplats > 0 || isCompleted);
-      $('skipBtn').disabled = !(isActive) || isCompleted;
-      $('placard').classList.toggle('done', isCompleted && mode === 'focus');
+      $('studio').classList.toggle('done', done || onBreak);
       renderMode();
     }
 
     function renderPlacardMeta() {
       const art = ART_COLLECTION[currentArtIndex];
-      $('metaMedium').textContent = art.medium;
-      $('metaDesc').textContent = art.desc;
-      lastLabel = { t: '', a: '', pct: -1, sw: -1 };
-      paintSwatches(true);
+      $('metaDesc').textContent = `${art.medium}. ${art.desc}`;
+      root.style.setProperty('--wall', art.wall);
+      themeColor();
+      last.label = last.pct = last.lit = null;
+      last.hung = false;
     }
 
     function updateCollectionCount() {
       $('collectionBadgeCount').textContent = `${unlockedArtIds.length}/${ART_COLLECTION.length}`;
     }
-    function renderPips() {
-      const n = sessions.count;
-      const filled = n === 0 ? 0 : ((n - 1) % 4) + 1;
-      [...$('pips').querySelectorAll('i')].forEach((el, i) => el.classList.toggle('on', i < filled));
-      $('pipCount').textContent = n ? '×' + n : '';
+    function renderPips(fresh) {
+      const n = sessions.count, filled = n === 0 ? 0 : ((n - 1) % 4) + 1;
+      $('pips').innerHTML = [0, 1, 2, 3].map(i => `<i class="${i < filled ? 'on' : ''}${fresh && i === filled - 1 ? ' new' : ''}"></i>`).join('') + (n > 4 ? `<span>×${n}</span>` : '');
+      $('pips').setAttribute('role', 'img');
+      $('pips').setAttribute('aria-label', `${n} focus session${n === 1 ? '' : 's'} today`);
+      $('pips').title = $('pips').getAttribute('aria-label');
+    }
+    function themeColor() {
+      const el = document.querySelector('meta[name=theme-color]');
+      el.content = theme === 'dark' ? '#1B1C20' : ART_COLLECTION[currentArtIndex].wall;
     }
     function applyTheme() {
-      document.documentElement.dataset.theme = theme;
-      $('themeIcon').innerHTML = theme === 'dark' ? ICONS.sun : ICONS.moon;
-      document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#1E1826' : '#F4EDDB';
+      root.dataset.lights = theme;
+      $('themeBtn').setAttribute('aria-checked', String(theme === 'light'));
+      themeColor();
     }
     function announce(msg) { $('live').textContent = msg; }
+
+    // Keep a small picture of the finished painting for the collection wall
+    function keepPainting() {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 420;
+        const g = c.getContext('2d');
+        g.fillStyle = '#F4EFE6'; g.fillRect(0, 0, 420, 420);
+        g.drawImage(canvas, 27, 27, 366, 366);
+        wallArt[ART_COLLECTION[currentArtIndex].id] = c.toDataURL('image/jpeg', .82);
+        localStorage.setItem(WALL_KEY, JSON.stringify(wallArt));
+      } catch (e) {}
+    }
 
     // ── Timer (wall-clock based so background tabs stay accurate) ──
     let endAt = 0;
@@ -1013,9 +993,9 @@
           sessions.count++;
         }
         updateCollectionCount();
-        renderPips();
+        renderPips(!isTestMode);
         saveStore();
-        announce(`${art.title} unveiled`);
+        announce(`${art.title} is finished`);
       } else {
         // Break over: back to a fresh canvas, ready to focus
         playTone('chime');
@@ -1031,6 +1011,7 @@
 
     function toggleTimer() {
       playTone('click');
+      disarmReset();
       if (isCompleted && mode === 'focus') { startBreak(); return; }
       if (!isActive) {
         if (timeRemaining <= 0) timeRemaining = mode === 'focus' ? focusDuration : breakDuration;
@@ -1060,6 +1041,7 @@
       drawnSplats = 0;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       canvas.style.filter = '';
+      last.mirror = 0;
     }
 
     function resetCurrentCanvas() {
@@ -1067,7 +1049,7 @@
       isPaused = false;
       isCompleted = false;
       if (mode === 'break') mode = 'focus';
-      timeRemaining = isTestMode ? 15 : focusDuration;
+      timeRemaining = isTestMode ? KNOBS.sketchSeconds : focusDuration;
       clearCanvas();
       renderPlacardMeta();
       updateTimerUI();
@@ -1082,14 +1064,15 @@
     }
 
     function triggerQuickSketch() {
+      if (isActive && !isTestMode) return; // never throw away a session that's under way
       playTone('click');
       if (isTestMode && !isActive && !isCompleted) { exitSketch(); resetCurrentCanvas(); return; }
       if (isCompleted || mode === 'break') { mode = 'focus'; selectNextArt(true); }
       isTestMode = true;
       mode = 'focus';
-      focusDuration = 15;
+      focusDuration = KNOBS.sketchSeconds;
       breakDuration = 5;
-      timeRemaining = 15;
+      timeRemaining = KNOBS.sketchSeconds;
       clearCanvas();
       isCompleted = false;
       isActive = true;
@@ -1107,14 +1090,14 @@
       isPaused = false;
       clearCanvas();
       loadCurrentArtwork();
-      timeRemaining = isTestMode ? 15 : focusDuration;
+      timeRemaining = isTestMode ? KNOBS.sketchSeconds : focusDuration;
       renderPlacardMeta();
       saveStore();
       updateTimerUI();
       updateMainButtonUI();
     }
 
-    // Prefer pieces you haven't unveiled yet
+    // Prefer pieces you haven't finished yet
     function selectNextArt(keepSketch) {
       if (!keepSketch) exitSketch();
       const pool = ART_COLLECTION.map((a, i) => i).filter(i => i !== currentArtIndex);
@@ -1123,30 +1106,20 @@
       setArt(from.length ? from[Math.floor(Math.random() * from.length)] : currentArtIndex);
     }
 
-    // ── Reset with inline confirm ─────────────────────────────
+    // ── Reset asks once more before it clears anything ────────
     let resetArmTimer = null;
     function onReset() {
       const btn = $('resetBtn');
       if (!isActive && drawnSplats === 0 && !isCompleted) { resetCurrentCanvas(); return; }
-      if (btn.classList.contains('armed')) {
-        clearTimeout(resetArmTimer);
-        disarmReset();
-        playTone('click');
-        resetCurrentCanvas();
-        return;
-      }
       playTone('click');
+      if (btn.classList.contains('armed') || isCompleted) { disarmReset(); resetCurrentCanvas(); return; }
       btn.classList.add('armed');
-      btn.innerHTML = 'Clear?';
-      resetArmTimer = setTimeout(disarmReset, 2600);
+      btn.textContent = 'Clear it?';
+      resetArmTimer = setTimeout(() => { disarmReset(); updateMainButtonUI(); }, 2600);
     }
-    function disarmReset() {
-      const btn = $('resetBtn');
-      btn.classList.remove('armed');
-      btn.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
-    }
+    function disarmReset() { clearTimeout(resetArmTimer); $('resetBtn').classList.remove('armed'); }
 
-    // ── Gallery wall ─────────────────────────────────────────
+    // ── Collection: a second room, next door ──────────────────
     function renderGallery() {
       const grid = $('galleryGrid');
       grid.innerHTML = '';
@@ -1158,71 +1131,117 @@
         b.className = 'piece' + (i === currentArtIndex ? ' current' : '');
         b.disabled = busy;
         b.setAttribute('aria-label', open ? `Paint ${art.title} again` : 'Paint a hidden piece');
-        const inner = open
-          ? `<img src="${art.url}" alt="" loading="lazy">`
-          : `<div class="locked">${swatchesFor(art).map(c => `<i style="background:${c}"></i>`).join('')}</div>`;
-        b.innerHTML = `<div class="pf"><div class="pm">${inner}</div></div>
-          <div class="t">${open ? art.title : decode(art.title, 0, art.id, 0)}</div>
-          <div class="a">${open ? `${art.artist}, ${art.year}` : '&nbsp;'}</div>`;
+        b.innerHTML = `<span class="hung" style="display:block">${open
+          ? `<span class="pic"><img src="${wallArt[art.id] || art.url}" alt=""></span>`
+          : `<span class="pic"></span><span class="sheet"></span>`}</span>
+          <span class="tag">${open ? `${art.title}<small>${art.artist}, ${art.year}</small>` : `<span class="hints">${swatchesFor(art).map(c => `<i style="background:${c}"></i>`).join('')}</span>`}</span>`;
         b.addEventListener('click', () => {
           playTone('click');
           closeAll();
+          $('mainActionBtn').focus({ preventScroll: true }); // so Space starts it
           if (i !== currentArtIndex || isCompleted || drawnSplats > 0) { mode = 'focus'; setArt(i); }
         });
         grid.appendChild(b);
       });
+      const cv = document.createElement('canvas'); cv.id = 'life2'; grid.appendChild(cv);
+      requestAnimationFrame(drawCollectionPeople);
     }
 
-    // ── Overlays ─────────────────────────────────────────────
-    function openSheet(id) {
+    function openCollection() {
       closeAll();
-      $('scrim').classList.add('open');
-      $(id).classList.add('open');
+      renderGallery();
+      $('rooms').classList.add('next');
+      $('studio').inert = true;
+      $('galleryModal').inert = false;
+      const cur = document.querySelector('.piece.current'), w = $('walk');
+      w.scrollLeft = cur.offsetLeft - (w.clientWidth - cur.offsetWidth) / 2;
+      $('closeGalleryBtn').focus({ preventScroll: true });
     }
+    function openSupplies() {
+      closeAll();
+      Object.assign(temp, settings);
+      syncDrawer();
+      $('scrim').classList.add('open');
+      $('settingsDrawer').classList.add('open');
+      $('settingsDrawer').inert = false;
+      $('closeSettingsBtn').focus({ preventScroll: true });
+    }
+    const collectionOpen = () => $('rooms').classList.contains('next');
+    const suppliesOpen = () => $('scrim').classList.contains('open');
     function closeAll() {
+      const back = collectionOpen() ? 'openGalleryBtn' : suppliesOpen() ? 'openSettingsBtn' : '';
       $('scrim').classList.remove('open');
       $('settingsDrawer').classList.remove('open');
-      $('galleryModal').classList.remove('open');
+      $('settingsDrawer').inert = true;
+      $('rooms').classList.remove('next');
+      $('studio').inert = false;
+      $('galleryModal').inert = true;
+      cancelAnimationFrame(scrapFrame);
+      if (back) $(back).focus({ preventScroll: true });
     }
 
-    // ── Settings drawer (staged, applied on "Apply") ───────────
+    // ── Supplies (nothing changes until "Apply") ───────────────
     const temp = {};
     function syncDrawer() {
-      $('inputFocusMin').value = temp.focusMin; $('labelFocusMin').textContent = `${temp.focusMin}m`;
-      $('inputBreakMin').value = temp.breakMin; $('labelBreakMin').textContent = `${temp.breakMin}m`;
+      $('inputFocusMin').value = temp.focusMin; $('labelFocusMin').textContent = `${temp.focusMin} min`;
+      $('inputBreakMin').value = temp.breakMin; $('labelBreakMin').textContent = `${temp.breakMin} min`;
       $('inputBleedWetness').value = temp.bleedWetness; $('labelBleedWetness').textContent = `${Math.round(temp.bleedWetness * 100)}%`;
       $('inputBleedSpread').value = temp.bleedSpread; $('labelBleedSpread').textContent = `${temp.bleedSpread}x`;
       $('inputMaxSplats').value = temp.maxSplats; $('labelMaxSplats').textContent = `${Math.round(temp.maxSplats / 1000)}k`;
       $('inputBleedFringe').setAttribute('aria-checked', String(temp.bleedFringe));
-      document.querySelectorAll('#renderStyleGroup button').forEach(b => b.classList.toggle('on', b.dataset.style === temp.renderStyle));
-      document.querySelectorAll('#growthPatternGroup button').forEach(b => b.classList.toggle('on', b.dataset.pattern === temp.growthPattern));
-      $('pathName').textContent = temp.growthPattern.replace('-', ' ');
+      const pickOne = (sel, key, val) => document.querySelectorAll(sel + ' button').forEach(b => { const on = b.dataset[key] === val; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      pickOne('#renderStyleGroup', 'style', temp.renderStyle);
+      pickOne('#growthPatternGroup', 'pattern', temp.growthPattern);
+      // Only show the sliders the chosen medium really uses
+      $('rowWet').style.display = $('rowRim').style.display = temp.renderStyle === 'watercolor' ? '' : 'none';
+      $('rowSpread').style.display = temp.renderStyle === 'pointillism' ? 'none' : '';
+      const changed = Object.keys(temp).some(k => temp[k] !== settings[k]);
+      $('saveSettingsBtn').textContent = changed && (isActive || drawnSplats > 0) ? 'Apply and start over' : 'Apply';
+      paintScrap();
+    }
+
+    // The test strip: the real render engine, painting bands of the current palette
+    let scrapFrame = 0, scrapSource = null;
+    function paintScrap() {
+      cancelAnimationFrame(scrapFrame);
+      const W = 330, H = 150, sc = $('scrap'), sctx = sc.getContext('2d');
+      if (!scrapSource) { scrapSource = document.createElement('canvas'); scrapSource.width = W; scrapSource.height = H; }
+      const src = scrapSource.getContext('2d', { willReadFrequently: true });
+      swatchesFor(ART_COLLECTION[currentArtIndex]).forEach((c, i) => { src.fillStyle = c; src.beginPath(); src.moveTo(i * 66 + 16, 0); src.lineTo(400, 0); src.lineTo(400, H); src.lineTo(i * 66 - 14, H); src.fill(); });
+      src.fillRect(0, 0, 0, 0);
+      sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, sc.width, sc.height); sctx.setTransform(sc.width / W, 0, 0, sc.width / W, 0, 0);
+      const total = Math.round(temp.maxSplats * (290 * 110) / 957000);
+      let n = 0;
+      const step = () => {
+        // borrow the engine for a moment, then give everything back
+        const keep = [ctx, offscreenCtx, renderStyle, bleedWetness, bleedSpread, bleedFringe, maxSplats];
+        ctx = sctx; offscreenCtx = src; renderStyle = temp.renderStyle; bleedWetness = temp.bleedWetness; bleedSpread = temp.bleedSpread; bleedFringe = temp.bleedFringe; maxSplats = temp.maxSplats;
+        const until = Math.min(total, n + Math.ceil(total / 24));
+        for (; n < until; n++) drawSplatAt(20 + Math.random() * (n / total * 150 + 140), 20 + Math.random() * 110, n / total);
+        [ctx, offscreenCtx, renderStyle, bleedWetness, bleedSpread, bleedFringe, maxSplats] = keep;
+        if (n < total) scrapFrame = requestAnimationFrame(step);
+      };
+      step();
     }
 
     function setupEventListeners() {
       $('mainActionBtn').addEventListener('click', toggleTimer);
-      $('startBtn').addEventListener('click', toggleTimer);
-      $('matHit').addEventListener('click', () => { if (isActive) toggleTimer(); });
+      $('matHit').addEventListener('click', () => { if (!isCompleted) toggleTimer(); });
       $('resetBtn').addEventListener('click', onReset);
       $('quickSketchBtn').addEventListener('click', triggerQuickSketch);
       $('skipBtn').addEventListener('click', () => {
         playTone('click');
+        disarmReset();
         // Zero the clock so the render loop's own flush finishes the painting
         handleSessionCompleted();
       });
       $('metaNextBtn').addEventListener('click', () => { playTone('click'); mode = 'focus'; selectNextArt(); });
 
       $('themeBtn').addEventListener('click', () => { playTone('click'); theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveStore(); });
-      $('openGalleryBtn').addEventListener('click', () => { playTone('click'); renderGallery(); openSheet('galleryModal'); });
+      $('openGalleryBtn').addEventListener('click', () => { playTone('click'); openCollection(); });
       $('closeGalleryBtn').addEventListener('click', closeAll);
       $('scrim').addEventListener('click', closeAll);
-
-      $('openSettingsBtn').addEventListener('click', () => {
-        playTone('click');
-        Object.assign(temp, settings);
-        syncDrawer();
-        openSheet('settingsDrawer');
-      });
+      $('openSettingsBtn').addEventListener('click', () => { playTone('click'); openSupplies(); });
       $('closeSettingsBtn').addEventListener('click', closeAll);
 
       const bind = (id, key, parse) => $(id).addEventListener('input', e => { temp[key] = parse(e.target.value); syncDrawer(); });
@@ -1248,34 +1267,393 @@
         resetCurrentCanvas();
       });
 
+      // Keyboard: Space start/pause, R reset, Q quick sketch, G collection, S supplies, L lights
       window.addEventListener('keydown', (e) => {
-        if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
-        const sheetOpen = $('scrim').classList.contains('open');
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.code === 'Escape') { closeAll(); return; }
-        if (sheetOpen) return;
+        if (e.target.tagName === 'INPUT' || suppliesOpen()) return;
+        const k = e.key.toLowerCase();
+        if (collectionOpen()) {
+          if (k === 'g') closeAll();
+          if (k === 'arrowright' || k === 'arrowleft') $('walk').scrollBy({ left: (k === 'arrowright' ? 1 : -1) * $('walk').clientWidth * .6, behavior: 'smooth' });
+          return;
+        }
         if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); toggleTimer(); }
-        else if (e.key === 'r' || e.key === 'R') onReset();
-        else if (e.key === 'q' || e.key === 'Q') triggerQuickSketch();
-        else if (e.key === 'g' || e.key === 'G') $('openGalleryBtn').click();
-        else if (e.key === 's' || e.key === 'S') $('openSettingsBtn').click();
+        else if (k === 'r') onReset();
+        else if (k === 'q') triggerQuickSketch();
+        else if (k === 'g') $('openGalleryBtn').click();
+        else if (k === 's') $('openSettingsBtn').click();
+        else if (k === 'l') $('themeBtn').click();
       });
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      loadStore();
-      applySettings();
-      applyTheme();
-      timeRemaining = focusDuration;
-      setupEventListeners();
-      loadCurrentArtwork();
-      renderPlacardMeta();
-      startTimerLoop();
-      updateTimerUI();
-      updateMainButtonUI();
-      updateCollectionCount();
-      renderPips();
-      animationFrameId = requestAnimationFrame(updateCanvas);
-    });
+    // ═══════════════════════════════════════════════════════════
+    //  LIFE: the tiny painter, the paint cans and the visitors
+    //  Everything here is drawn in big pixels on one see-through
+    //  canvas over the room. It never touches the painting itself.
+    // ═══════════════════════════════════════════════════════════
+    const life = $('life'), L = life.getContext('2d');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let U = 3;               // one "pixel" of the drawings, in real pixels
+    let room = null;         // where the painting and floor are, in drawing pixels
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const pickFrom = a => a[Math.floor(Math.random() * a.length)];
+    function box(g, c, x, y, w, h) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }
+    function shade(hex, k) { // k below 0 darkens, above 0 lightens
+      const n = parseInt(hex.slice(1), 16);
+      return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k).toString(16).padStart(2, '0')).join('');
+    }
+
+    function measure() {
+      const host = $('studio'), R = host.getBoundingClientRect(), s = $('stage').getBoundingClientRect();
+      const top = s.top - R.top + host.scrollTop, S = s.width;
+      U = Math.max(2, Math.round(S / 190));
+      const floorY = Math.round(top + S + Math.max(20, S * .05));
+      host.style.setProperty('--strip', (floorY - top - S + 19 * U) + 'px');
+      root.style.setProperty('--floor-y', floorY + 'px');
+      const w = Math.ceil(host.clientWidth / U), h = Math.ceil((floorY + 24 * U) / U);
+      life.width = w; life.height = h;
+      life.style.width = w * U + 'px'; life.style.height = h * U + 'px';
+      $('mirror').style.left = s.left - R.left + 'px';
+      room = { w, h, floor: floorY / U, x: (s.left - R.left) / U, y: top / U, s: S / U };
+      room.cx = room.x + room.s / 2;
+      if (!painter.ready) { painter.ready = true; painter.x = painter.ax = painter.wx = room.cx; painter.y = seatY(); }
+      last.mirror = 0;
+    }
+
+    // ── People ──
+    const SKINS = ['#F0C8A4', '#D9A07A', '#A9704B', '#6E4630', '#E6B58E'];
+    const CROWD = [
+      { hair: '#2B211C', cut: 'bun', top: '#A8452F', long: true, legs: '#2E2A2A', skin: 1 },
+      { hair: '#C9B9A2', cut: 'short', top: '#4A5A48', legs: '#7A6A52', skin: 0, bag: '#8A5A34' },
+      { hair: '#1D1A1C', cut: 'long', top: '#D8B24A', legs: '#33476B', skin: 3 },
+      { hair: '#7B4A2A', cut: 'short', top: '#4F7FA3', legs: '#3B3630', skin: 0, kid: true, pack: '#D3402E' },
+      { hair: '#3F6B66', cut: 'hat', top: '#2F3340', long: true, legs: '#1F1D1F', skin: 2 },
+      { hair: '#8C3B2A', cut: 'bob', top: '#EDE6D8', legs: '#5C6B4E', skin: 4, bag: '#2B2B33' },
+      { hair: '#17151A', cut: 'short', top: '#7C5B86', legs: '#2C3448', skin: 3, tall: true },
+      { hair: '#E8E3DA', cut: 'bun', top: '#6F8C93', long: true, legs: '#4A4038', skin: 0 }
+    ];
+    // Standing with their back to us, looking at the painting
+    function drawBack(g, x, y, o, pose) {
+      x = Math.round(x); y = Math.round(y);
+      const lg = o.kid ? 6 : o.tall ? 10 : 9, t = o.kid ? 7 : 9, sk = SKINS[o.skin], dk = shade(o.top, -.22);
+      const hip = y - lg, sh = hip - t, hx = x + (pose === 'tilt' ? 1 : pose === 'tilt2' ? -1 : 0);
+      box(g, 'rgba(0,0,0,.18)', x - 5, y - 1, 11, 2);
+      box(g, o.legs, x - 3, hip, 3, lg); box(g, shade(o.legs, -.2), x + 1, hip, 2, lg);
+      box(g, '#1C1917', x - 3, y - 1, 3, 1); box(g, '#1C1917', x + 1, y - 1, 2, 1);
+      box(g, o.top, x - 4, sh, 8, t); box(g, dk, x + 2, sh, 2, t);
+      if (o.long) { box(g, o.top, x - 4, hip, 8, 5); box(g, dk, x + 2, hip, 2, 5); box(g, dk, x - 1, hip + 1, 1, 4); }
+      if (pose === 'phone') {
+        box(g, o.top, x - 5, sh + 1, 1, 6); box(g, o.top, x + 4, sh - 3, 2, 5); box(g, sk, x + 4, sh - 5, 2, 2);
+        box(g, '#17181C', x + 3, sh - 10, 4, 5); box(g, '#BFE3EE', x + 4, sh - 9, 2, 3);
+      } else if (pose === 'point') {
+        box(g, o.top, x - 5, sh + 1, 1, 6); box(g, dk, x + 4, sh, 3, 2); box(g, dk, x + 6, sh - 3, 2, 3); box(g, sk, x + 7, sh - 5, 2, 2);
+      } else {
+        box(g, o.top, x - 5, sh + 1, 1, 7); box(g, sk, x - 5, sh + 8, 1, 1); box(g, dk, x + 4, sh + 1, 1, 7); box(g, sk, x + 4, sh + 8, 1, 1);
+      }
+      if (o.bag) { box(g, o.bag, x + 3, hip - 2, 4, 4); box(g, shade(o.bag, -.3), x - 1, sh + 1, 1, 1); box(g, shade(o.bag, -.3), x, sh + 2, 1, 2); box(g, shade(o.bag, -.3), x + 1, sh + 4, 1, 2); box(g, shade(o.bag, -.3), x + 2, sh + 6, 1, 1); }
+      if (o.pack) { box(g, o.pack, x - 3, sh + 1, 6, 5); box(g, shade(o.pack, -.25), x - 2, sh + 4, 4, 1); }
+      box(g, sk, x - 1, sh - 1, 2, 1);
+      head(g, hx, sh - 1, o, 0);
+    }
+    // dir: 0 seen from behind, 1 or -1 walking that way
+    function head(g, x, y, o, dir) {
+      const sk = SKINS[o.skin], h = o.hair, d = shade(h, -.2);
+      if (dir === 0) {
+        box(g, h, x - 3, y - 6, 6, 5); box(g, h, x - 2, y - 1, 4, 1); box(g, d, x + 1, y - 5, 2, 4); box(g, sk, x - 4, y - 3, 1, 1); box(g, sk, x + 3, y - 3, 1, 1);
+        if (o.cut === 'bun') { box(g, h, x - 1, y - 9, 3, 3); box(g, d, x + 1, y - 8, 1, 2); }
+        if (o.cut === 'bob') box(g, h, x - 4, y - 5, 8, 5);
+        if (o.cut === 'long') { box(g, h, x - 4, y - 5, 8, 4); box(g, h, x - 3, y - 1, 6, 5); box(g, d, x + 1, y - 1, 2, 5); }
+        if (o.cut === 'hat') { box(g, h, x - 5, y - 4, 10, 1); box(g, '#2A2320', x - 3, y - 3, 6, 2); }
+      } else {
+        const f = v => dir > 0 ? v : -v - 1; // mirror one column
+        for (let i = -3; i < 3; i++) { const cx = x + f(i); box(g, i < 0 ? h : sk, cx, y - 5, 1, i < 0 ? 5 : 4); box(g, h, cx, y - 6, 1, i < 2 ? 2 : 1); }
+        box(g, '#241B17', x + f(1), y - 3, 1, 1);
+        if (o.cut === 'bun') box(g, h, x + f(-4) - (dir < 0 ? 1 : 0), y - 8, 3, 3);
+        if (o.cut === 'long' || o.cut === 'bob') box(g, h, x + (dir > 0 ? -4 : 1), y - 5, 3, o.cut === 'long' ? 9 : 6);
+        if (o.cut === 'hat') box(g, h, x - 5, y - 5, 10, 1);
+      }
+    }
+    // Walking, seen from the side
+    function drawSide(g, x, y, o, dir, step) {
+      x = Math.round(x); y = Math.round(y);
+      const lg = o.kid ? 6 : o.tall ? 10 : 9, t = o.kid ? 7 : 9, sk = SKINS[o.skin], dk = shade(o.top, -.22);
+      const f = step % 4, apart = f % 2 === 1, up = apart ? 0 : 1, hip = y - lg - up, sh = hip - t;
+      box(g, 'rgba(0,0,0,.18)', x - 4, y - 1, 9, 2);
+      const back = shade(o.legs, -.25), a = f === 1 ? 2 : f === 3 ? -2 : 0;
+      box(g, back, x - 1, hip, 2, 4); box(g, back, x - 1 - a, hip + 3, 2, lg - 3 + up); box(g, '#1C1917', x - 1 - a + (dir > 0 ? 0 : -1), y - 1, 3, 1);
+      box(g, o.legs, x - 1, hip, 3, 4); box(g, o.legs, x - 1 + a, hip + 3, 2, lg - 3 + up); box(g, '#1C1917', x - 1 + a + (dir > 0 ? 0 : -1), y - 1, 3, 1);
+      box(g, o.top, x - 2, sh, 5, t); if (o.long) box(g, o.top, x - 3, hip, 7, 5);
+      if (o.pack) box(g, o.pack, x + (dir > 0 ? -5 : 3), sh + 1, 3, 5);
+      box(g, dk, x + (apart ? a : 0), sh + 1, 2, 6); box(g, sk, x + (apart ? a : 0), sh + 7, 2, 1);
+      if (o.bag) box(g, o.bag, x - 2, hip - 1, 4, 4);
+      box(g, sk, x - 1, sh - 1, 2, 1);
+      head(g, x, sh - 1, o, dir);
+    }
+
+    // ── The painter ──
+    const painter = { ready: false, on: true, rope: 1, x: 0, y: 0, ax: 0, wx: 0, tx: 0, ty: 0, next: 0, wave: 0, step: 0, dir: 1, arm: 0, tip: '#888888' };
+    const PC = KNOBS.painter;
+    function painterHead(g, x, y, face) { // y = neck
+      box(g, PC.hair, x - 3, y - 6, 6, 5);
+      if (face === 'front') {
+        box(g, PC.skin, x - 3, y - 4, 6, 4); box(g, PC.hair, x - 3, y - 5, 6, 1); box(g, shade(PC.skin, -.12), x - 1, y - 1, 2, 1);
+        const blink = !calm.matches && (performance.now() % 3700) < 130;
+        if (!blink) { box(g, '#241B17', x - 2, y - 3, 1, 1); box(g, '#241B17', x + 1, y - 3, 1, 1); }
+      } else { box(g, PC.hair, x - 2, y - 1, 4, 1); box(g, PC.skin, x - 4, y - 3, 1, 1); box(g, PC.skin, x + 3, y - 3, 1, 1); }
+      box(g, PC.beret, x - 4, y - 8, 7, 2); box(g, PC.beret, x - 5, y - 7, 9, 2); box(g, shade(PC.beret, -.25), x + 1, y - 7, 3, 2); box(g, shade(PC.beret, -.25), x - 1, y - 9, 1, 1);
+    }
+    function painterBody(g, x, y, front) { // y = hips, draws upwards
+      for (let r = 0; r < 9; r++) box(g, r % 2 ? PC.stripe : PC.shirt, x - 4, y - 9 + r, 8, 1);
+      box(g, PC.overalls, x - 4, y - 4, 8, 4); box(g, shade(PC.overalls, -.2), x + 2, y - 4, 2, 4);
+      box(g, PC.overalls, x - 3, y - 9, 1, 5); box(g, PC.overalls, x + 2, y - 9, 1, 5);
+      if (front) box(g, PC.overalls, x - 3, y - 7, 6, 3);
+      PC.splats.forEach((c, i) => box(g, c, x - 3 + [0, 4, 2][i], y - [3, 5, 1][i], 1, 1));
+    }
+    function arm(g, x0, y0, x1, y1, c, w) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) box(g, c, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w); }
+
+    function seatY() { return room.floor + 3; } // the plank when it's lowered
+    const homeX = () => room.cx;
+    function lifeState() {
+      if (mode === 'break' || isCompleted) return 'show';
+      if (isActive && !isPaused) return 'paint';
+      return isPaused ? 'rest' : 'idle';
+    }
+    // Where the paint is going right now, so the brush can follow it
+    function brushSpot() {
+      const p = Math.min(1, drawnSplats / maxSplats), R = 552;
+      let a = Math.random() * 6.283, r;
+      if (growthPattern === 'top-down') return { x: rnd(120, 1080), y: 1200 * Math.min(1, p + .03) };
+      if (growthPattern === 'spiral') { a = p * 6.283 * 16; r = R * p; }
+      else if (growthPattern === 'inward') { painter.sweep = (painter.sweep || 0) + rnd(.5, 1.1); a = painter.sweep; r = R * (1 - p); }
+      else if (growthPattern === 'scatter') r = Math.sqrt(Math.random()) * R;
+      else r = R * Math.min(1, p + .06) * rnd(.45, 1);
+      return { x: 600 + Math.cos(a) * r, y: 600 + Math.sin(a) * r };
+    }
+    function toward(o, k, to, d) { const v = to - o[k]; if (Math.abs(v) <= d) { o[k] = to; return true; } o[k] += Math.sign(v) * d; return false; }
+
+    function movePainter(dt, st) {
+      const P = painter, hurry = isTestMode ? 3.4 : 1, sp = KNOBS.painterSpeed * hurry * dt;
+      const inset = room.s * .065, scale = room.s * .87 / 1200; // the canvas inside its white border
+      P.wave = Math.max(0, P.wave - dt);
+      if (st === 'show') {
+        if (P.on) { P.moving = !toward(P, 'y', seatY(), sp * 1.8); if (!P.moving) { P.on = false; P.wx = P.x; } }
+        else if (toward(P, 'rope', 0, dt * 2)) { // ropes down, plank under the arm, off to the side
+          const spot = Math.min(room.x + room.s - 6, room.w - 12);
+          P.dir = Math.sign(spot - P.wx) || 1;
+          P.walking = !toward(P, 'wx', spot, 20 * dt * Math.min(2, hurry));
+        }
+      } else if (!P.on) {
+        P.dir = Math.sign(homeX() - P.wx) || 1;
+        P.x = P.ax = homeX(); P.y = seatY();
+        const b = toward(P, 'wx', homeX(), 26 * dt * hurry), a = b && toward(P, 'rope', 1, dt * 2);
+        P.walking = !b;
+        if (a && b) { P.on = true; P.next = 0; P.walking = false; }
+      } else if (st === 'paint') {
+        P.next -= dt;
+        if (P.next <= 0) {
+          const s = brushSpot(), k = KNOBS.repaintEvery;
+          P.side = Math.random() < .5 ? -1 : 1;
+          P.tx = Math.max(8, Math.min(room.w - 8, room.x + inset + s.x * scale - 6 * P.side));
+          P.ty = Math.min(seatY(), Math.max(room.y + 16, room.y + inset + s.y * scale + 14));
+          P.next = rnd(k[0], k[1]) / (isTestMode ? 3 : 1);
+        }
+        const dx = P.tx - P.x, dy = P.ty - P.y, d = Math.hypot(dx, dy);
+        P.moving = d > .8;
+        if (P.moving) { const m = Math.min(d, sp * Math.min(1, .25 + d / 14)); P.x += dx / d * m; P.y += dy / d * m; }
+        // sample the real colour under the brush
+        try { const px = offscreenCtx.getImageData(Math.max(0, Math.min(1199, (P.x + 6 * P.side - room.x - inset) / scale)) | 0, Math.max(0, Math.min(1199, (P.y - 14 - room.y - inset) / scale)) | 0, 1, 1).data; if (px[3]) P.tip = `rgb(${px[0]},${px[1]},${px[2]})`; } catch (e) {}
+      } else if (st === 'idle') { P.x += (homeX() - P.x) * Math.min(1, dt * 3); P.moving = !toward(P, 'y', seatY(), sp * 2); }
+      else P.moving = false;
+      P.ax += (P.x - P.ax) * Math.min(1, dt * 2.2); // the ropes trail behind a little
+    }
+
+    function drawPlank(g, t, st) {
+      const P = painter; if (!P.rope) return;
+      const still = calm.matches, x = Math.round(P.x), y = Math.round(P.y);
+      for (const s of [-10, 9]) {
+        const top = Math.round(room.y) - 1, from = y - (y - top) * P.rope;
+        for (let i = Math.round(from); i < y; i++) box(g, 'rgba(58,44,30,.7)', P.ax + s + (P.x - P.ax) * ((i - top) / Math.max(1, y - top)), i, 1, 1);
+        if (P.rope === 1) { box(g, '#3A2C1E', P.ax + s - 1, top - 1, 3, 1); box(g, '#3A2C1E', P.ax + s, top, 1, 3); }
+      }
+      box(g, '#9C6F42', x - 12, y, 24, 1); box(g, '#6E4B2A', x - 12, y + 1, 24, 1);
+      // the paint bucket
+      box(g, '#C9C6C0', x - 11, y - 5, 5, 5); box(g, '#97938C', x - 7, y - 5, 1, 5); box(g, P.tip, x - 11, y - 6, 5, 1);
+      if (!P.on) return;
+      const facing = st === 'rest' || st === 'idle' || P.wave > 0;
+      const sw = still ? 0 : Math.round(Math.sin(t * 1.7) * 1.2);
+      box(g, shade(PC.overalls, -.12), x - 3 + (facing ? 0 : sw), y + 2, 2, 5); box(g, shade(PC.overalls, -.2), x + 1 - (facing ? 0 : sw), y + 2, 2, 5);
+      box(g, '#2A211B', x - 3 + (facing ? 0 : sw), y + 7, 3, 1); box(g, '#2A211B', x + 1 - (facing ? 0 : sw), y + 7, 3, 1);
+      painterBody(g, x, y, facing);
+      if (P.wave > 0) {
+        const up = Math.floor(t * 5) % 2;
+        arm(g, x + 4, y - 8, x + 6 + up, y - 13, PC.shirt, 2); box(g, PC.skin, x + 6 + up, y - 15, 2, 2);
+        arm(g, x - 5, y - 8, x - 6, y - 3, PC.shirt, 2);
+      } else if (facing) { // coffee
+        const sip = !still && (t % 9) > 7.2, hy = sip ? y - 10 : y - 5;
+        arm(g, x - 5, y - 8, x - 5, y - 3, PC.shirt, 2); box(g, PC.skin, x - 5, y - 2, 2, 1);
+        arm(g, x + 4, y - 8, x + 3, hy, PC.shirt, 2);
+        painterHead(g, x, y - 9, 'front');
+        box(g, '#FBF8F2', x + 1, hy - 1, 4, 3); box(g, '#D8D2C6', x + 5, hy, 1, 1); box(g, PC.skin, x + 3, hy + 1, 2, 1);
+        if (!still && !sip) { const s = Math.floor(t * 2.5) % 4; box(g, 'rgba(255,255,255,.65)', x + 2 + (s % 2), hy - 3 - s, 1, 1); box(g, 'rgba(255,255,255,.45)', x + 3 - (s % 2), hy - 4 - s, 1, 1); }
+        return;
+      } else {
+        const s = P.side || 1, dab = P.moving || still ? 0 : Math.floor(t * 4) % 3 - 1;
+        const hx = x + 4 * s + (s < 0 ? -1 : 0), ex = hx + s * 1, ey = y - 12 + (P.moving ? 2 : 0);
+        arm(g, hx - (s < 0 ? 0 : 1), y - 8, ex, ey, PC.shirt, 2); box(g, PC.skin, ex, ey - 1, 2, 2);
+        arm(g, ex + (s > 0 ? 1 : 0), ey - 2, ex + s + dab, ey - 6, '#8A6238', 1); box(g, P.tip, ex + s + dab - (s < 0 ? 1 : 0), ey - 8, 2, 2);
+        arm(g, x - 5 * s - (s > 0 ? 0 : 1), y - 8, x - 6 * s - (s > 0 ? 0 : 1), y - 3, PC.shirt, 2);
+      }
+      painterHead(g, x, y - 9, facing ? 'front' : 'back');
+    }
+    function drawPainterStanding(g, t) {
+      const P = painter, x = Math.round(P.wx), y = Math.round(room.floor + 12), hip = y - 8;
+      box(g, 'rgba(0,0,0,.18)', x - 5, y - 1, 11, 2);
+      const f = P.walking ? Math.floor(P.step) % 4 : 0, a = f === 1 ? 2 : f === 3 ? -2 : 0;
+      box(g, shade(PC.overalls, -.2), x - 3 - a, hip, 3, 8); box(g, PC.overalls, x + 1 + a, hip, 2, 8); box(g, '#2A211B', x - 3 - a, y - 1, 3, 1); box(g, '#2A211B', x + 1 + a, y - 1, 3, 1);
+      painterBody(g, x, hip, true);
+      if (P.wave > 0) { const up = Math.floor(t * 5) % 2; arm(g, x + 4, hip - 8, x + 6 + up, hip - 13, PC.shirt, 2); box(g, PC.skin, x + 6 + up, hip - 15, 2, 2); arm(g, x - 5, hip - 8, x - 6, hip - 3, PC.shirt, 2); }
+      else { arm(g, x - 5, hip - 8, x - 6, hip - 4, PC.shirt, 2); box(g, PC.skin, x - 4, hip - 3, 1, 1); arm(g, x + 4, hip - 8, x + 5, hip - 4, PC.shirt, 2); box(g, PC.skin, x + 3, hip - 3, 1, 1); }
+      painterHead(g, x, hip - 9, 'front');
+      if (P.rope) return;
+      if (P.walking) { box(g, '#9C6F42', x - 12, hip - 3, 24, 1); box(g, '#6E4B2A', x - 12, hip - 2, 24, 1); }
+      else { box(g, '#9C6F42', x + 8, y - 24, 1, 24); box(g, '#6E4B2A', x + 9, y - 24, 1, 24); }
+    }
+
+    // ── Paint cans: five colours from the painting, opened one by one ──
+    function drawCans(g) {
+      const cols = swatchesFor(ART_COLLECTION[currentArtIndex]), open = Math.min(5, Math.floor(paintFrac() * 6 + 1e-9));
+      cols.forEach((c, i) => {
+        const x = Math.round(room.x) + 2 + i * 10, y = Math.round(room.floor) + 4, on = i < open;
+        box(g, 'rgba(0,0,0,.18)', x - 1, y - 1, 9, 2);
+        box(g, '#D6D2CA', x, y - 7, 7, 7); box(g, '#F0EDE6', x + 1, y - 7, 1, 7); box(g, '#A7A29A', x + 5, y - 7, 2, 7);
+        if (on) { box(g, c, x, y - 8, 7, 2); box(g, c, x + 2, y - 6, 1, 3); box(g, c, x + 4, y - 6, 1, 2); box(g, '#8C877F', x + 6, y - 5, 2, 5); }
+        else { box(g, '#8C877F', x - 1, y - 8, 9, 1); box(g, '#B9B4AB', x, y - 9, 7, 1); }
+      });
+    }
+
+    // ── Visitors ──
+    let crowd = [], wasShow = false;
+    function openDoors() {
+      const n = Math.min(KNOBS.maxVisitors, KNOBS.visitors + sessions.count), who = [...CROWD].sort(() => Math.random() - .5);
+      crowd = [];
+      const left = Math.max(8, room.x + room.s * .12), right = Math.min(room.w - 18, room.x + room.s * .8);
+      for (let i = 0; i < n; i++) {
+        const fromLeft = i % 2 === 0, x = left + (right - left) * ((i + .5) / n) + rnd(-3, 3);
+        crowd.push({ o: who[i % who.length], x: calm.matches ? x : fromLeft ? -10 - i * 3 : room.w + 10 + i * 3, tx: x, y: room.floor + 9 + (i * 5) % 11, dir: fromLeft ? 1 : -1, wait: isTestMode ? i * .35 : i * 1.3, sp: rnd(15, 21), step: 0, pose: '', t: rnd(1, 4), leaving: false });
+      }
+    }
+    function moveCrowd(dt, st) {
+      const show = st === 'show';
+      if (show && !wasShow) openDoors();
+      if (!show && wasShow) crowd.forEach((v, i) => { v.leaving = true; v.tx = v.x < room.cx ? -14 : room.w + 14; v.wait = i * .15; v.pose = ''; v.flash = 0; });
+      wasShow = show;
+      for (const v of crowd) {
+        if ((v.wait -= dt) > 0) continue;
+        v.flash = Math.max(0, (v.flash || 0) - dt); v.heart = Math.max(0, (v.heart || 0) - dt);
+        const there = toward(v, 'x', v.tx, v.sp * dt * (v.leaving ? 1.7 : 1) * (isTestMode ? 1.8 : 1));
+        v.walking = !there;
+        if (!there) { v.dir = Math.sign(v.tx - v.x); v.step += dt * 7 * (isTestMode ? 1.5 : 1); continue; }
+        if (v.leaving) { v.gone = true; continue; }
+        if ((v.t -= dt) > 0 || calm.matches) continue;
+        const r = Math.random();
+        v.pose = '';
+        if (r < .22) { v.pose = 'phone'; v.flash = .16; v.t = 1.5; }
+        else if (r < .42) { v.pose = pickFrom(['tilt', 'tilt2']); v.t = rnd(1.5, 3); }
+        else if (r < .54) { v.pose = 'point'; v.t = rnd(1.2, 2.2); }
+        else if (r < .66) { v.heart = 1.8; v.t = 2.4; }
+        else if (r < .8) { v.tx = Math.max(6, Math.min(room.w - 6, v.x + rnd(-7, 7))); v.t = rnd(2, 4); }
+        else v.t = rnd(2, 5);
+      }
+      crowd = crowd.filter(v => !v.gone);
+    }
+    const tallOf = o => (o.kid ? 13 : o.tall ? 19 : 18);
+    function drawVisitor(g, v) {
+      if (v.wait > 0 && !v.leaving) return;
+      if (v.walking) drawSide(g, v.x, v.y, v.o, v.dir, Math.floor(v.step)); else drawBack(g, v.x, v.y, v.o, v.pose);
+      const top = Math.round(v.y) - tallOf(v.o), x = Math.round(v.x);
+      if (v.flash > 0) { box(g, '#FFFFFF', x + 1, top - 10, 8, 4); box(g, '#FFFFFF', x + 3, top - 12, 4, 8); box(g, 'rgba(255,255,255,.35)', x - 2, top - 14, 14, 12); }
+      if (v.heart > 0) { const y = top - 15; box(g, '#FBF9F5', x - 4, y - 2, 9, 7); box(g, '#FBF9F5', x - 1, y + 5, 2, 1); const c = '#D3402E'; box(g, c, x - 2, y - 1, 2, 2); box(g, c, x + 1, y - 1, 2, 2); box(g, c, x - 2, y, 5, 2); box(g, c, x - 1, y + 2, 3, 1); box(g, c, x, y + 3, 1, 1); }
+    }
+
+    // ── Tap people to say hello ──
+    function greet(px, py) {
+      const x = px / U, y = py / U, P = painter;
+      const v = [...crowd].sort((a, b) => b.y - a.y).find(v => !v.walking && Math.abs(v.x - x) < 6 && y < v.y + 2 && y > v.y - 28);
+      if (v) { v.pose = 'phone'; v.flash = .16; v.t = 1.6; playTone('click'); return true; }
+      const hx = P.on ? P.x : P.wx, hy = P.on ? P.y : room.floor + 4;
+      if (Math.abs(hx - x) < 9 && y < hy + 8 && y > hy - 20) { P.wave = 1.8; playTone('click'); return true; }
+      return false;
+    }
+
+    // ── One loop for all of it, about 15 drawings a second ──
+    let lifeAt = 0;
+    function lifeLoop(now) {
+      requestAnimationFrame(lifeLoop);
+      if (now - lifeAt < (calm.matches ? 400 : 62) || !room) return;
+      const dt = Math.min(.25, (now - lifeAt) / 1000), t = now / 1000, st = lifeState();
+      lifeAt = now;
+      if (collectionOpen()) return;
+      movePainter(dt, st);
+      moveCrowd(dt, st);
+      painter.step += dt * 7;
+      L.clearRect(0, 0, life.width, life.height);
+      drawCans(L);
+      drawPlank(L, t, st);
+      const people = crowd.map(v => [v.y, () => drawVisitor(L, v)]);
+      if (!painter.on) people.push([room.floor + 12, () => drawPainterStanding(L, t)]);
+      people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+      if (theme === 'dark') { L.globalCompositeOperation = 'source-atop'; L.fillStyle = 'rgba(14,14,30,.26)'; L.fillRect(0, 0, life.width, life.height); L.globalCompositeOperation = 'source-over'; }
+      // the reflection in the floor
+      if (!last.mirror || now - last.mirror > 700) {
+        last.mirror = now;
+        const m = $('mirror').getContext('2d');
+        m.fillStyle = '#F4EFE6'; m.fillRect(0, 0, 120, 120);
+        m.drawImage(canvas, 0, 600, 1200, 600, 8, 0, 104, 112);
+      }
+    }
+
+    // In the collection, one person stops at each painting you've finished
+    function drawCollectionPeople() {
+      const cv = $('life2'); if (!cv) return;
+      const row = $('galleryGrid'), fy = parseFloat(getComputedStyle(document.querySelector('.collection .floor')).top);
+      cv.width = Math.ceil(row.scrollWidth / U); cv.height = Math.ceil((fy + 20 * U) / U);
+      cv.style.width = cv.width * U + 'px'; cv.style.height = cv.height * U + 'px';
+      const g = cv.getContext('2d');
+      document.querySelectorAll('.piece').forEach((p, i) => {
+        if (!unlockedArtIds.includes(ART_COLLECTION[i].id)) return;
+        drawBack(g, (p.offsetLeft + p.offsetWidth * (.62 + .1 * (i % 3))) / U, fy / U + 9 + i % 4, CROWD[(i * 3 + 1) % CROWD.length], ['', 'tilt', 'point', '', 'tilt2'][i % 5]);
+      });
+      if (theme === 'dark') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(14,14,30,.26)'; g.fillRect(0, 0, cv.width, cv.height); }
+    }
+
+    // ── Start everything ─────────────────────────────────────
+    loadStore();
+    applySettings();
+    applyTheme();
+    timeRemaining = focusDuration;
+    setupEventListeners();
+    loadCurrentArtwork();
+    renderPlacardMeta();
+    startTimerLoop();
+    updateTimerUI();
+    updateMainButtonUI();
+    updateCollectionCount();
+    renderPips();
+    measure();
+    let sizeTimer = 0;
+    const resized = () => { clearTimeout(sizeTimer); sizeTimer = setTimeout(() => { const s = $('studio').scrollTop; measure(); if (collectionOpen()) drawCollectionPeople(); $('studio').scrollTop = s; }, 60); };
+    new ResizeObserver(resized).observe($('stage'));
+    window.addEventListener('resize', resized);
+    if (document.fonts) document.fonts.ready.then(resized);
+    // Taps on people count before taps on the canvas
+    $('studio').addEventListener('click', e => {
+      if (e.target.closest('button') && e.target !== $('matHit')) return;
+      const r = life.getBoundingClientRect();
+      if (e.detail && greet(e.clientX - r.left, e.clientY - r.top)) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    animationFrameId = requestAnimationFrame(updateCanvas);
+    requestAnimationFrame(lifeLoop);
 </script>
 </body>
 </html>
