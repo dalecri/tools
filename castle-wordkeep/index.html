@@ -4,10 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wordkeep</title>
-<meta name="claude:search" content="Wordkeep is a writing app where a pixel-art isometric castle grows from your words. Each sentence lights a window, paragraphs plant gardens, and long pieces spread into islands, lighthouses and stilt huts. A cozy voxel diorama with day, night and snow scenes.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Wordkeep is a writing app where a pixel-art isometric castle grows from your words. Each sentence lights a window you can step into: a small room furnished by its own words. Paragraphs plant gardens, and long pieces spread into islands, lighthouses and stilt huts. A cozy voxel diorama with day, night and snow scenes.">
 <style>
 @font-face{font-family:'Alpha Lyrae';src:url('/my-style-guide/assets/fonts/AlphaLyrae-Medium.woff2') format('woff2');font-weight:400 700;font-display:swap}
 :root{
@@ -29,7 +26,7 @@ button:active{transform:scale(.96)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 textarea:focus-visible,.title:focus-visible{outline:0}
 
-.app{height:100dvh;display:grid;grid-template-columns:minmax(320px,34%) 1fr}
+.app{height:var(--vh,100dvh);display:grid;grid-template-columns:minmax(320px,34%) 1fr}
 
 /* ── writing desk ── */
 .desk{position:relative;display:flex;flex-direction:column;min-height:0;padding:26px 30px 22px;background:var(--surface);border-right:1px solid var(--line);transition:background-color .4s var(--ease),border-color .4s var(--ease);z-index:2}
@@ -80,6 +77,24 @@ textarea::selection{background:var(--ring);color:var(--text)}
 .herald.go{animation:herald 2.6s var(--ease) forwards}
 @keyframes herald{0%{opacity:0;transform:translateX(-50%) scale(1)}8%{opacity:1;transform:translateX(-50%) scale(1.16);text-shadow:0 0 18px var(--accent)}25%{transform:translateX(-50%) scale(1);text-shadow:0 0 6px var(--ring)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) scale(1)}}
 
+/* ── inside a room ── */
+.walk{position:absolute;left:24px;right:24px;bottom:22px;z-index:3;display:none;grid-template-columns:44px minmax(0,680px) 44px;justify-content:center;align-items:center;gap:18px;pointer-events:none}
+.inside .walk{display:grid}.inside .bottom{display:none}
+.walk>*{pointer-events:auto}
+.line{margin:0;min-height:3.2em;display:block;text-align:center;font-size:17px;line-height:1.6;cursor:text;text-wrap:balance;max-height:7.9em;overflow:auto;scrollbar-width:none;color:var(--text);text-shadow:0 0 10px var(--void),0 1px 0 var(--void)}
+.line.long{font-size:14px;max-height:8em}
+.line.draft::after{content:'';display:inline-block;width:.5em;height:1.1em;margin-left:.15em;vertical-align:-.2em;background:var(--accent);opacity:.6}
+.line mark{background:none;color:var(--accent);cursor:pointer;display:inline-block}
+:root[data-world="moon"] .line mark,:root[data-world="lamp"] .line mark{color:#ffcf7a}
+.line mark.hop{animation:hop .42s var(--ease)}
+@keyframes hop{30%{transform:translateY(-5px)}60%{transform:none}78%{transform:translateY(-2px)}}
+.walk .round{width:44px;height:44px;background:color-mix(in srgb,var(--surface) 82%,transparent)}
+.walk .round:disabled{opacity:.3;cursor:default}
+.hud .row .round:not(.on){background:color-mix(in srgb,var(--surface) 82%,transparent)}
+.brand .dot.bad{background:#e0605a}
+.keep.gone{padding:8px 8px 8px 14px;justify-content:space-between;color:var(--muted);min-height:58px}
+.keep.gone .pill{flex:none!important;padding:8px 14px!important;color:var(--text)}
+
 /* ── sheets ── */
 .backdrop{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .28s var(--ease)}
 .backdrop.open{opacity:1;pointer-events:auto}
@@ -128,7 +143,15 @@ textarea::selection{background:var(--ring);color:var(--text)}
   .name{font-size:19px}.round{width:34px;height:34px}
   .seg button{padding:7px 10px;font-size:11px}
   .herald{font-size:22px}
-  .focus .app{grid-template-rows:100% 0}.focus .desk{display:none}
+  .focus .app{grid-template-columns:1fr;grid-template-rows:100% 0}.focus .desk{display:none}
+  /* on a phone a room fills the screen like a page; tap its sentence to write there */
+  .inside:not(.writing) .app{grid-template-rows:100% 0}.inside:not(.writing) .desk{display:none}
+  .writing .app{grid-template-rows:38% 62%}
+  .writing .desk .foot{padding-top:8px}.writing.keys .app{grid-template-rows:48% 52%}.writing.keys .desk .top,.writing.keys .desk .foot,.writing.keys .title,.writing.keys .bottom,.writing.keys .hud>div:first-child{display:none}.writing.keys .hud{justify-content:flex-end}.writing.keys .desk{padding:6px 18px}
+  .inside.writing .walk{display:none}
+  .walk{left:12px;right:12px;bottom:max(18px,env(safe-area-inset-bottom));grid-template-columns:1fr 1fr;gap:14px 12px}
+  .walk .line{grid-column:1/3;grid-row:1;font-size:16px;padding:0 6px}.walk .line.long{font-size:14px}
+  .walk #next{justify-self:start}.walk #prev{justify-self:end}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
@@ -155,13 +178,18 @@ textarea::selection{background:var(--ring);color:var(--text)}
   </section>
 
   <section class="scene" id="scene" aria-label="Your castle">
-    <canvas id="world" aria-label="A pixel castle built from your writing. Lit windows hold your sentences; click one to jump to it."></canvas>
+    <canvas id="world" aria-label="A pixel castle built from your writing. Lit windows hold your sentences; click one to step into its room."></canvas>
     <div class="hud">
       <div><h1 class="name" id="castle">Stillwater Keep</h1><span class="stage" id="chapter"></span></div>
-      <button class="round" id="focus" aria-label="Full view" title="Full view"><svg viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
+      <div class="row"><button class="round" id="door" aria-label="Go inside" title="Go inside"><svg viewBox="0 0 16 16"><path d="M3.5 14V5.5a4.5 4.5 0 0 1 9 0V14M2 14h12M10 9.2v.6"/></svg></button><button class="round" id="focus" aria-label="Full view" title="Full view"><svg viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button></div>
     </div>
     <div class="herald" id="herald" role="status"></div>
     <div class="peek" id="peek"></div>
+    <div class="walk">
+      <button class="round" id="prev" aria-label="Previous room" title="Previous room"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+      <p class="line" id="line" aria-live="polite"></p>
+      <button class="round" id="next" aria-label="Next room" title="Next room"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
+    </div>
     <div class="bottom">
       <div class="seg" id="styles" role="group" aria-label="Architecture">
         <button data-style="citadel">Citadel</button><button data-style="abbey">Abbey</button><button data-style="sky">Sky palace</button>
@@ -185,6 +213,9 @@ textarea::selection{background:var(--ring);color:var(--text)}
       <button class="pill" id="sampleKeep">Sample tale</button>
       <button class="pill" id="exportTxt">Text ↓</button>
       <button class="pill" id="exportPng">Picture ↓</button>
+      <button class="pill" id="backup">All keeps ↓</button>
+      <button class="pill" id="restore">Bring back ↑</button>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
     </div>
   </div>
 </div>
@@ -204,6 +235,9 @@ textarea::selection{background:var(--ring);color:var(--text)}
 'use strict';
 const $ = id => document.getElementById(id);
 
+/*  What is where in this file:  KNOBS (easy things to change) · worlds and colours · saving · reading the text ·
+    the castle · INSIDE THE CASTLE (the things, the people, the rooms) · drawing · buttons and fingers          */
+
 /* ─────────── KNOBS: the easy things to change ─────────── */
 const CONFIG = {
   islandW: 22, islandD: 18,   // island size in blocks (half-width, half-depth)
@@ -217,8 +251,13 @@ const CONFIG = {
   snowOnGround: .5,           // 0 = snow only on roofs, 1 = a fully white island
   fitBoost: .3,               // bigger = the castle starts larger on screen
   buildMs: 1100,              // how long a new stage takes to rise
-  turnEvery: 7000             // slow turn: milliseconds between quarter turns
+  turnEvery: 7000,            // slow turn: milliseconds between quarter turns
+  maxWalkers: 9,              // people and animals from your writing who walk around outside (0 = nobody)
+  arriveMs: 110,              // inside a room: the pause between one thing landing and the next
+  restFps: 15                 // drawings per second while nothing much moves (lower = kinder to the battery)
 };
+// how "I" looks in the rooms
+const ME = { skin: '#e2b592', hair: '#6b4530', robe: '#b9a9d9' };
 
 const SAMPLE = `Beyond the last bend in the river, a little island held its breath. There was a house there, or the beginning of one: pale stone, a blue roof, a door left open to the weather. Every evening, someone lit a lamp in the window. Nobody in the village could remember when that had started.
 
@@ -265,12 +304,33 @@ function load() {
 }
 let db = load();
 const page = () => db.pages.find(p => p.id === db.current);
-let saveT;
-function persist() {
-  try { localStorage.setItem(KEY, JSON.stringify(db)); $('dot').classList.remove('busy'); $('dot').title = 'Saved on this device'; }
-  catch { $('dot').title = 'Could not save here. Export your text.'; }
+let saveT, dirty = false;
+const known = new Set(db.pages.map(p => p.id)), gone = new Set();   // keeps this tab has seen saved, and keeps deleted here
+const fresh = new Set();                                            // keeps changed here since the last save
+// bring in anything another open tab has saved, so the newest version of every keep wins
+function merge() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  if (!d || !Array.isArray(d.pages)) return false;
+  const theirs = new Map(d.pages.filter(p => p && p.id && typeof p.text === 'string').map(p => [p.id, p])); let changed = false;
+  for (const [id, t] of theirs) {
+    if (gone.has(id)) continue;
+    const mine = db.pages.find(p => p.id === id);
+    if (!mine) { db.pages.push({ ...t, title: t.title || '', style: STYLES[t.style] ? t.style : 'citadel', days: Array.isArray(t.days) ? t.days : [] }); known.add(id); }
+    else if (!fresh.has(id) && (t.updated || 0) > (mine.updated || 0)) { Object.assign(mine, t); if (id === db.current) changed = true; }
+  }
+  const keep = db.pages.filter(p => theirs.has(p.id) || !known.has(p.id) || fresh.has(p.id));   // deleted in the other tab
+  if (keep.length && keep.length !== db.pages.length) { db.pages = keep; if (!keep.some(p => p.id === db.current)) { db.current = keep[0].id; changed = true; } }
+  return changed;
 }
-function saveSoon() { $('dot').classList.add('busy'); clearTimeout(saveT); saveT = setTimeout(persist, 400); }
+function persist() {
+  if (!dirty) return;
+  clearTimeout(saveT); const swap = merge();
+  try { localStorage.setItem(KEY, JSON.stringify(db)); dirty = false; fresh.clear(); db.pages.forEach(p => known.add(p.id)); $('dot').className = 'dot'; $('dot').title = 'Saved on this device'; }
+  catch { if (!$('dot').classList.contains('bad')) herald('Not saved'); $('dot').className = 'dot bad'; $('dot').title = 'Could not save here. Use Text or All keeps to keep a copy.'; }
+  if (swap) loadPage();
+}
+function saveSoon(edited) { dirty = true; if (edited) fresh.add(db.current); $('dot').classList.add('busy'); clearTimeout(saveT); saveT = setTimeout(persist, 400); }
+window.addEventListener('storage', e => { if (e.key === KEY && e.newValue && merge()) loadPage(); });
 
 const clockWorld = () => { const h = new Date().getHours(); return h >= 6 && h < 10 ? 'dawn' : h >= 10 && h < 17 ? 'sun' : h >= 17 && h < 21 ? 'lamp' : 'moon'; };
 const worldName = () => db.world === 'auto' ? clockWorld() : db.world;
@@ -282,14 +342,22 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const WORD_RE = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
 function analyze(text, style) {
   const words = text.match(WORD_RE) || [];
-  const sentences = [];
+  const sentences = [], rooms = [], ABBR = /(?:^|[\s(“"])(?:Mr|Mrs|Ms|Dr|St|Ste|Prof|Sr|Jr|vs|Mme|Mlle|M|Sra|\p{Lu})\.$/u;
+  let para = 0, seen = 0, raw0 = 0, carry = null;   // rooms: every sentence, finished or not
   const re = /[^.!?…\n]+(?:[.!?…]+["'”’)\]]*|(?=\n)|$)/g;
   let m;
   while ((m = re.exec(text))) {
     if (!m[0]) { re.lastIndex++; continue; }
-    const raw = m[0], lead = raw.length - raw.trimStart().length, s = raw.trim();
-    const done = /[.!?…]["'”’)\]]*$/.test(s);
-    if (done && /\p{L}/u.test(s)) sentences.push({ s, start: m.index + lead, end: m.index + lead + s.length });
+    const raw = m[0], lead = raw.length - raw.trimStart().length; let s = raw.trim(), start = m.index + lead;
+    const done = /[.!?…]["'”’)\]]*$/.test(s), end = start + s.length;
+    if (done && /\p{L}/u.test(s)) raw0++;
+    if (carry != null) { start = carry; s = text.slice(start, end); carry = null; }
+    if (done && (ABBR.test(s) || /\d\.$/.test(s) && /\d/.test(text[end] || '')) && text[end] && text[end] !== '\n') { carry = start; continue; }
+    if (!/\p{L}/u.test(s)) continue;
+    if (/\n\s*\n/.test(text.slice(seen, start))) para++;
+    seen = end;
+    if (done) sentences.push({ s, start, end });
+    rooms.push({ s, start, end, done, para, w: done ? sentences.length - 1 : -1 });
   }
   const paras = text.split(/\n\s*\n/).filter(s => s.trim()).length;
   const level = THRESHOLDS.filter(t => words.length >= t).length - 1;
@@ -301,9 +369,9 @@ function analyze(text, style) {
   // the shape of the writing: questions, dialogue, and how long the sentences run
   const questions = sentences.filter(x => /\?["'”’)\]]*$/.test(x.s)).length;
   const dialogue = (text.match(/[“"][^”"\n]{2,}?[”"]/g) || []).length;
-  const avg = sentences.length ? words.length / sentences.length : 0;
-  const shape = sentences.length < 3 ? 0 : avg > 18 ? 1 : avg < 9 ? -1 : 0;
-  return { words: words.length, sentences, paras, level, name, questions, dialogue, shape };
+  const avg = raw0 ? words.length / raw0 : 0;
+  const shape = raw0 < 3 ? 0 : avg > 18 ? 1 : avg < 9 ? -1 : 0;
+  return { words: words.length, sentences, rooms, paras, level, name, questions, dialogue, shape };
 }
 
 /* ─────────── the architect: voxels from words ─────────── */
@@ -317,9 +385,17 @@ const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a
 const GROW_NAMES = { cot: 'a cottage', isle: 'an island and a bridge', light: 'a lighthouse', ihouse: 'an island house', hut: 'a stilt hut', float: 'a floating hut', itower: 'an island tower' };
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
+let shapeKey = '';   // what the castle on screen was built from
 function build(opts = {}) {
   const pg = page(), style = pg.style, world = WORLDS[worldName()], p = world.pal;
   const st = analyze(pg.text, style), level = st.level, words = st.words;
+  // most pauses in typing change no stone at all: then only the windows need lighting
+  const shapeNow = [pg.id, style, worldName(), level, words ? Math.min(9, 3 + Math.floor(words / 5)) : -1, level >= 10 ? Math.min(CONFIG.growMax, Math.floor((words - THRESHOLDS[10]) / CONFIG.growEvery)) : 0, Math.min(st.paras, 12), Math.min(st.questions, CONFIG.maxBells), Math.min(st.dialogue, CONFIG.maxBalconies), st.shape, (pg.days || []).length].join();
+  if (!opts.thumb && shapeNow === shapeKey) {
+    const n = st.sentences.length, relight = Math.min(n, model.windows) !== Math.min(model.stats.sentences.length, model.windows);
+    if (relight) for (const v of model.voxels) if (v.w >= 0) v.c = v.w < n ? tint(p.lit, .92 + noise(v.w, 3, 1) * .12) : p.unlit;
+    model.stats = st; return relight ? 'windows' : 'same';
+  }
   const S = seedOf(pg.id), vary = (a, b) => noise(a + S, 91, b - S), sky = style === 'sky';
   const IW = CONFIG.islandW, ID = CONFIG.islandD, PW = CONFIG.pondW, PD = CONFIG.pondD;
   // this keep's own look: mirror image or not, roof shade, banner colour (tree spots come later)
@@ -492,6 +568,8 @@ function build(opts = {}) {
     v.w = rank.get(v.w); if (v.w < st.sentences.length) v.c = tint(p.lit, .92 + noise(v.w, 3, 1) * .12);
   }
   model = { voxels, windows: ids.length, smoke, stats: st, world: worldName(), style, grow, growMax: Math.min(CONFIG.growMax, plan.length), plan, days };
+  if (!opts.thumb) shapeKey = shapeNow;
+  return 'new';
 }
 
 // which windows show from at least one of the four turns, in the order they first appear (cached per shape)
@@ -521,10 +599,19 @@ function rgb(hex) { let v = rgbCache.get(hex); if (!v) { const n = parseInt(hex.
 const pack = (r, g, b) => ((255 << 24) | (Math.min(255, b) << 16) | (Math.min(255, g) << 8) | Math.min(255, r)) >>> 0;
 const rot = (x, z, t = db.turn) => { for (let i = 0; i < t; i++) { const a = x; x = -z; z = a; } return [x, z]; };
 
+let stack = { vs: null }, draft = null;
+function sortByDepth(list) {   // back to front, by dropping blocks into numbered bins
+  let lo = 1e9, hi = -1e9; for (const v of list) { const d = v.rx + v.y + v.rz; v.dep = d; if (d < lo) lo = d; if (d > hi) hi = d; }
+  const bins = Array.from({ length: Math.max(0, hi - lo + 1) }, () => []); for (const v of list) bins[v.dep - lo].push(v);
+  let i = 0; for (const b of bins) for (const v of b) list[i++] = v;
+}
 function raster(turn = db.turn, only = null) {
   // with `only`, this just works out which cube owns each pixel (used to find visible windows)
   const vs = only || model.voxels;
   const K = (x, y, z) => ((x + 128) * 256 + (y + 128)) * 256 + (z + 128);
+  // the same castle from the same side: skip straight to painting
+  const again = !only && stack.vs === vs && stack.turn === turn;
+  if (!again) {
   const occ = new Set();
   for (const v of vs) { const [rx, rz] = rot(v.x, v.z, turn); v.rx = rx; v.rz = rz; occ.add(K(rx, v.y, rz)); }
   const list = [];
@@ -536,7 +623,11 @@ function raster(turn = db.turn, only = null) {
     minX = Math.min(minX, v.ax - 4); maxX = Math.max(maxX, v.ax + 4); minY = Math.min(minY, v.ay); maxY = Math.max(maxY, v.ay + 8);
     list.push(v);
   }
-  list.sort((a, b) => (a.rx + a.y + a.rz) - (b.rx + b.y + b.rz));
+  sortByDepth(list);
+  const st = { vs, turn, occ, list, minX, maxX, minY, maxY }; if (only) stack.vs = null; else stack = st;
+  draft = st;
+  }
+  const { occ, list, minX, maxX, minY, maxY } = again ? stack : draft;
   const pad = 12, top = 40;
   const W = maxX - minX + pad * 2, H = maxY - minY + pad + top, OX = pad - minX, OY = top - minY;
   const ids = new Int32Array(W * H);
@@ -582,8 +673,443 @@ function raster(turn = db.turn, only = null) {
   art = { canvas: cv, W, H, OX, OY, ids, lights, lamps, water, smoke };
 }
 
+/* ═══════════ INSIDE THE CASTLE: every sentence is a room ═══════════
+   1. THINGS   the words Wordkeep knows, and the little block model each one brings into the room
+   2. FOLK     the people and animals you write about
+   3. furnish  picks what goes in a room and where it stands
+   4. paint    lights the room and turns it into pixels
+
+   TO ADD A THING: copy a line in THINGS, change its words, and stack some blocks.
+     b(x, y, z, width, height, depth, colour)   x = along the wall, y = up, z = out from the wall
+   Words ending in * match any ending: "sail*" finds sail, sails, sailing, sailor.                    */
+
+const C = { wood: '#8f5f3f', woodD: '#6b4530', woodL: '#b98a5c', cream: '#efe3cc', white: '#f6f1e6', red: '#b94d4c', wine: '#7d3346', blue: '#5479ad', navy: '#36486f', green: '#6a935c', leaf: '#5b8a56', leafD: '#446c47', gold: '#e3b34f', brass: '#c8953f', iron: '#5b5a68', ironD: '#3e3d4a', ink: '#2b2733', pink: '#dc95a6', violet: '#8f79bd', orange: '#dc8a48', stone: '#a29cab', stoneD: '#7b7587', clay: '#b56a4c', sky: '#9cc4d8', skin: '#e2b592' };
+const GLOW = 4;   // a block painted with this gives off light
+
+// where a thing goes: 'wall' stands against a wall, 'floor' stands free, 'hang' hangs on a wall, 'small' sits on the table or shelf, 'sky' changes the view out of the window
+const THINGS = {
+  bed: { at: 'wall', w: 8, d: 11, en: 'bed* sleep* asleep slept dream* pillow* blanket* nap naps tired', fr: 'lit lits dorm* sommeil rêv* oreiller* couverture* fatigué*', es: 'cama* dorm* duerm* sueño* soñ* almohada* manta* cansad*',
+    make: (b, r) => { b(0, 0, 0, 8, 7, 1, C.woodD); b(0, 0, 1, 8, 2, 10, C.wood); b(0, 2, 1, 8, 1, 10, C.white); b(0, 3, 5, 8, 1, 6, r.cloth); b(0, 2, 5, 1, 1, 6, r.cloth); b(7, 2, 5, 1, 1, 6, r.cloth); b(1, 3, 1, 6, 1, 3, C.cream); b(0, 0, 10, 8, 4, 1, C.wood); } },
+  desk: { at: 'wall', w: 9, d: 5, en: 'desk* write writes writing writer* wrote written pen pens pencil* ink typewriter* journal* diary homework essay*', fr: 'bureau* écri* stylo* crayon* encre plume* journal*', es: 'escritorio* escri* pluma* lápiz tinta diario*',
+    make: b => { b(0, 5, 0, 9, 1, 5, C.woodL); b(0, 0, 0, 3, 5, 5, C.wood); b(8, 0, 0, 1, 5, 5, C.wood); b(0, 2, 4, 3, 1, 1, C.woodD); b(1, 3, 4, 1, 1, 1, C.brass); b(1, 1, 4, 1, 1, 1, C.brass); b(3, 6, 1, 4, 1, 3, C.white); b(4, 6, 2, 2, 1, 1, C.stone); b(7, 6, 1, 1, 1, 1, C.ink); b(7, 7, 1, 1, 2, 1, C.white); b(1, 6, 1, 1, 2, 1, C.cream); b(1, 8, 1, 1, 1, 1, '#ffd98a', GLOW); } },
+  books: { at: 'wall', w: 9, d: 3, en: 'book* librar* shelf shelves stor* tale* novel* read reads reading reader* poem* poet* chapter* page* study studied studies school* learn* history', fr: 'livre* bibliothèque* étagère* histoire* conte* roman* lire lis lisait poème* chapitre* page* étud* école*', es: 'libro* biblioteca* estante* historia* cuento* novela* leer leía leyó poema* capítulo* página* estudi* escuela*',
+    make: (b, r) => { b(0, 0, 0, 9, 13, 3, C.woodD); for (let s = 0; s < 3; s++) { const y = 1 + s * 4; b(1, y, 1, 7, 3, 2, null); let x = 1; const cs = [C.red, C.blue, C.gold, C.green, C.violet, C.cream, C.wine]; while (x < 8) { const h = 2 + Math.floor(r.rnd() * 1.99); if (r.rnd() < .88) b(x, y, 1, 1, h, 1, cs[Math.floor(r.rnd() * 7)]); x++; } } b(-0, 13, 0, 9, 1, 3, C.wood); } },
+  piano: { at: 'wall', w: 9, d: 5, en: 'piano* music* melod* song* sing sings singing sang singer* tune* dance* dancing danced', fr: 'piano* musi* mélodie* chanson* chant* dans*', es: 'piano* músic* melodía* canci* cant* bail*',
+    make: b => { b(0, 0, 0, 9, 9, 3, '#4a3340'); b(0, 4, 3, 9, 1, 2, '#4a3340'); b(0, 5, 3, 9, 1, 1, C.white); for (const x of [1, 2, 4, 5, 6]) b(x, 5, 3, 1, 1, 1, (x % 2) ? C.ink : C.white); b(0, 5, 4, 9, 1, 1, C.white); b(0, 0, 4, 1, 4, 1, '#4a3340'); b(8, 0, 4, 1, 4, 1, '#4a3340'); b(3, 7, 3, 3, 2, 1, C.cream); b(1, 9, 1, 1, 1, 1, C.cream); b(1, 10, 1, 1, 1, 1, '#ffd98a', GLOW); b(7, 9, 1, 1, 1, 1, C.cream); b(7, 10, 1, 1, 1, 1, '#ffd98a', GLOW); } },
+  fire: { at: 'wall', w: 9, d: 4, en: 'fire fires fireplace* hearth flame* ember* ash ashes warm warmth warmed burn burns burning smoke chimney* cozy cosy', fr: 'feu feux foyer* flamme* cheminée* braise* cendre* chaud* chaleur brûl* fumée', es: 'fuego* chimenea* llama* brasa* ceniza* cálid* calor humo',
+    make: (b, r) => { b(0, 0, 0, 9, 9, 3, C.stoneD); b(0, 0, 3, 2, 7, 1, C.stone); b(7, 0, 3, 2, 7, 1, C.stone); b(0, 7, 3, 9, 2, 1, C.stone); b(2, 0, 0, 5, 7, 3, null); b(2, 0, 0, 5, 7, 1, C.ink); b(-0, 9, 0, 9, 1, 4, C.wood); b(2, 0, 1, 5, 1, 2, C.woodD); const f = r.beat % 2; b(3, 1, 1, 3, 1, 1, '#ff8a3c', GLOW); b(3 + f, 2, 1, 2, 1, 1, '#ffab45', GLOW); b(4, 3, 1, 1, 1 + f, 1, '#ffdc78', GLOW); b(5 - f * 2, 1, 2, 1, 1, 1, '#ffdc78', GLOW); b(1, 10, 1, 1, 2, 1, C.brass); b(6, 10, 1, 2, 2, 1, C.blue); } },
+  stairs: { at: 'wall', w: 9, d: 5, en: 'stair* staircase* climb* upstairs downstairs attic steps', fr: 'escalier* marche marches monter monta montait grenier*', es: 'escalera* escalón escalones subir subió subía ático*',
+    make: b => { for (let i = 0; i < 9; i++) { const h = 1 + (8 - i) * 1.4 | 0; b(i, 0, 0, 1, h, 5, i % 2 ? C.stone : C.stoneD); b(i, h - 1, 1, 1, 1, 3, i % 2 ? C.red : C.wine); } } },
+  chest: { at: 'wall', w: 7, d: 5, en: 'chest* treasure* trunk* collect* keepsake* hoard* secret*', fr: 'coffre* trésor* malle* collection* secret*', es: 'cofre* tesoro* baúl* colecci* secreto*',
+    make: b => { b(0, 0, 0, 7, 3, 5, C.wood); b(0, 3, 0, 7, 1, 5, C.gold); b(1, 4, 1, 2, 1, 2, C.gold); b(4, 4, 2, 1, 1, 1, C.red); b(5, 4, 1, 1, 1, 1, '#9fe0d2', GLOW); b(0, 3, 0, 7, 5, 1, C.wood); b(0, 7, 0, 7, 1, 1, C.woodD); for (const x of [0, 6]) { b(x, 0, 0, 1, 8, 1, C.brass); b(x, 0, 4, 1, 4, 1, C.brass); } b(3, 1, 4, 1, 2, 1, C.brass); } },
+  chair: { at: 'floor', w: 6, d: 5, en: 'chair* armchair* sofa* couch* sat sit sits sitting seat* rest rested resting waited waiting', fr: 'chaise* fauteuil* canapé* assis* assoi* asseoir attend*', es: 'silla* sillón* sofá* sent* espera*',
+    make: (b, r) => { b(0, 0, 0, 6, 2, 5, r.cloth); b(1, 2, 1, 4, 1, 4, C.cream); b(0, 0, 0, 6, 7, 1, r.cloth); b(0, 2, 0, 1, 2, 5, r.cloth); b(5, 2, 0, 1, 2, 5, r.cloth); } },
+  wardrobe: { at: 'wall', w: 7, d: 4, en: 'wardrobe* closet* coat* dress dresses cloth* shirt* jacket* scarf hat hats sweater* costume*', fr: 'armoire* manteau* robe* vêtement* chemise* veste* écharpe* chapeau*', es: 'armario* abrigo* vestid* ropa camisa* chaqueta* bufanda* sombrero*',
+    make: b => { b(0, 0, 0, 7, 13, 4, C.wood); b(0, 13, 0, 7, 1, 4, C.woodD); b(3, 1, 3, 1, 11, 1, C.woodD); b(2, 6, 3, 1, 1, 1, C.brass); b(4, 6, 3, 1, 1, 1, C.brass); b(4, 1, 1, 2, 11, 3, null); b(4, 3, 1, 2, 8, 1, C.wine); b(4, 4, 2, 1, 7, 1, C.blue); b(5, 5, 2, 1, 6, 1, C.gold); b(1, 14, 1, 4, 1, 2, C.cream); } },
+  clock: { at: 'wall', w: 4, d: 3, en: 'clock* hour* midnight minute* o’clock watch watches time late early yesterday tomorrow forever', fr: 'horloge* heure* minuit minute* montre* temps tard hier demain toujours', es: 'reloj* hora* medianoche minuto* tiempo tarde ayer mañana siempre',
+    make: (b, r) => { b(0, 0, 0, 4, 14, 3, C.woodD); b(1, 14, 0, 2, 1, 3, C.woodD); b(0, 9, 2, 4, 4, 1, C.brass); b(1, 10, 2, 2, 2, 1, C.white); b(1, 2, 2, 2, 6, 1, C.ink); b(1 + r.beat % 2, 3, 2, 1, 1, 1, C.gold); b(1, 4, 2, 1, 4, 1, C.brass); } },
+  kitchen: { at: 'wall', w: 8, d: 5, en: 'kitchen* cook* soup* bread* oven* bak* breakfast* dinner* lunch* supper* stew* recipe* hungry pasta', fr: 'cuisin* soupe* pain pains four fours boulang* déjeuner* dîner* souper* recette* faim', es: 'cocin* sopa* pan panes horno* desayun* almuerz* cena* receta* hambre',
+    make: (b, r) => { b(0, 0, 0, 8, 5, 4, C.ironD); b(0, 5, 0, 8, 1, 4, C.iron); b(1, 1, 3, 4, 3, 1, C.ink); b(2, 1, 3, 2, 1 + r.beat % 2, 1, '#ff9a4a', GLOW); b(6, 3, 3, 1, 1, 1, C.brass); b(1, 6, 1, 3, 2, 2, C.clay); b(1, 8, 1, 3, 1, 2, C.cream); b(5, 6, 1, 3, 1, 2, '#c98d4c'); b(5, 7, 1, 2, 1, 1, '#d9a35e'); b(6, 6, 0, 1, 11, 1, C.ironD); } },
+  barrel: { at: 'wall', w: 5, d: 5, en: 'barrel* wine* beer* cellar* tavern* pub drunk', fr: 'tonneau* vin vins bière* cave caves taverne*', es: 'barril* vino* cerveza* bodega* taberna*',
+    make: b => { b(1, 0, 0, 3, 7, 5, C.wood); b(0, 0, 1, 5, 7, 3, C.wood); for (const y of [1, 5]) { b(1, y, 0, 3, 1, 5, C.iron); b(0, y, 1, 5, 1, 3, C.iron); } b(1, 6, 1, 3, 1, 3, C.woodL); b(2, 2, 4, 1, 1, 1, C.brass); b(3, 7, 2, 1, 2, 1, C.stone); } },
+  armour: { at: 'wall', w: 5, d: 3, en: 'sword* armor* armour* shield* battle* war wars brave hero*', fr: 'épée* armure* bouclier* bataille* guerre* héros brave*', es: 'espada* armadura* escudo* batalla* guerra* héroe* valiente*',
+    make: b => { b(1, 0, 1, 1, 4, 1, C.stone); b(3, 0, 1, 1, 4, 1, C.stone); b(1, 4, 0, 3, 5, 2, C.stone); b(0, 5, 1, 1, 3, 1, C.stoneD); b(4, 5, 1, 1, 3, 1, C.stoneD); b(1, 9, 0, 3, 3, 2, C.stone); b(1, 10, 1, 3, 1, 1, C.ink); b(2, 12, 0, 1, 3, 1, C.red); b(4, 1, 2, 1, 9, 1, C.white); b(4, 4, 2, 1, 1, 1, C.gold); b(1, 4, 2, 2, 3, 1, C.blue); b(1, 5, 2, 1, 1, 1, C.gold); } },
+  throne: { at: 'wall', w: 6, d: 5, en: 'king kings queen* crown* throne* prince* princess* royal kingdom*', fr: 'roi rois reine* couronne* trône* prince* royaume*', es: 'rey reyes reina* corona* trono* príncipe* princesa* reino*',
+    make: b => { b(0, 0, 0, 6, 1, 5, C.wine); b(0, 1, 0, 6, 11, 1, C.gold); b(1, 2, 0, 4, 9, 1, null); b(1, 2, 0, 4, 9, 1, C.wine); b(0, 1, 1, 6, 3, 3, C.gold); b(1, 4, 1, 4, 1, 3, C.wine); b(0, 4, 1, 1, 2, 3, C.gold); b(5, 4, 1, 1, 2, 3, C.gold); b(0, 12, 0, 1, 1, 1, C.red); b(5, 12, 0, 1, 1, 1, C.red); b(2, 12, 0, 2, 1, 1, C.gold); } },
+  telescope: { at: 'floor', w: 6, d: 4, en: 'telescope* star stars starry planet* constellation* comet* universe galaxy', fr: 'télescope* étoile* planète* constellation* comète* univers', es: 'telescopio* estrella* planeta* cometa* universo',
+    make: b => { b(1, 0, 0, 1, 3, 1, C.woodD); b(4, 0, 1, 1, 3, 1, C.woodD); b(2, 0, 3, 1, 3, 1, C.woodD); b(2, 3, 1, 2, 2, 1, C.wood); b(0, 4, 1, 2, 1, 1, C.brass); b(1, 5, 1, 2, 1, 1, C.brass); b(2, 6, 1, 2, 2, 1, C.brass); b(3, 7, 1, 2, 2, 1, C.gold); b(4, 8, 1, 2, 2, 1, C.gold); } },
+  tree: { at: 'floor', w: 5, d: 5, en: 'tree* forest* woods branch* leaf leaves pine* oak* root* grow grows grew growing plant* fern*', fr: 'arbre* forêt* bois branche* feuille* sapin* chêne* racine* plante* pouss*', es: 'árbol* bosque* rama* hoja* pino* roble* raíz raíces planta* crec*',
+    make: b => { b(1, 0, 1, 3, 3, 3, C.clay); b(2, 3, 2, 1, 4, 1, C.woodD); b(0, 6, 1, 5, 2, 3, C.leaf); b(1, 6, 0, 3, 2, 5, C.leaf); b(1, 8, 1, 3, 2, 3, C.leafD); b(2, 10, 2, 1, 1, 1, C.leaf); b(0, 7, 3, 1, 1, 1, C.orange); b(4, 6, 1, 1, 1, 1, C.orange); } },
+  suitcase: { at: 'floor', w: 6, d: 3, en: 'suitcase* luggage pack packed packing leaving moved moving trip trips airport* travel*', fr: 'valise* bagage* voyag* parti* déménag* aéroport*', es: 'maleta* equipaje viaj* mudar* mudanza aeropuerto*',
+    make: b => { b(0, 0, 0, 6, 4, 3, C.clay); b(0, 0, 0, 1, 4, 3, C.woodD); b(5, 0, 0, 1, 4, 3, C.woodD); b(2, 4, 1, 2, 1, 1, C.woodD); b(1, 2, 2, 1, 1, 1, C.sky); b(3, 1, 2, 1, 1, 1, C.gold); } },
+  boxes: { at: 'floor', w: 6, d: 5, en: 'box boxes cardboard parcel* package* gift* present* surprise*', fr: 'boîte* carton* colis cadeau* surprise*', es: 'caja* cartón paquete* regalo* sorpresa*',
+    make: b => { b(0, 0, 0, 5, 4, 4, '#c79a63'); b(0, 3, 1, 5, 1, 2, '#e0bd86'); b(4, 4, 1, 2, 2, 2, '#b5854f'); b(4, 5, 1, 2, 1, 1, C.red); b(3, 0, 4, 3, 2, 1, '#b5854f'); } },
+  loom: { at: 'floor', w: 5, d: 4, en: 'yarn* knit* sew* thread* wool* stitch* weav* woven', fr: 'laine* tricot* coud* couture* fil fils tiss*', es: 'lana* tej* coser cosía hilo* costura*',
+    make: b => { b(0, 0, 0, 5, 2, 4, C.woodL); b(0, 2, 0, 5, 1, 4, C.woodL); b(1, 2, 1, 3, 1, 2, null); b(0, 3, 1, 2, 2, 2, C.pink); b(2, 3, 0, 2, 2, 2, C.sky); b(3, 3, 2, 2, 1, 2, C.gold); b(4, 4, 1, 1, 3, 1, C.cream); } },
+  train: { at: 'floor', w: 9, d: 4, en: 'train* railway station* track tracks', fr: 'train* gare* rail rails', es: 'tren* estación ferrocarril*',
+    make: (b, r) => { b(0, 0, 0, 9, 1, 1, C.iron); b(0, 0, 3, 9, 1, 1, C.iron); for (let x = 0; x < 9; x += 2) b(x, 0, 1, 1, 1, 2, C.woodD); b(4, 1, 1, 4, 2, 2, C.red); b(4, 3, 1, 2, 1, 2, C.wine); b(7, 3, 1, 1, 1 + r.beat % 2, 1, C.ink); b(0, 1, 1, 3, 2, 2, C.blue); b(1, 3, 1, 1, 1, 1, C.gold); } },
+  guitar: { at: 'floor', w: 4, d: 3, en: 'guitar* band bands violin* cello*', fr: 'guitare* violon*', es: 'guitarra* violín*',
+    make: b => { b(0, 0, 1, 4, 3, 2, '#c07c42'); b(1, 3, 1, 3, 2, 2, '#c07c42'); b(1, 2, 2, 1, 1, 1, C.ink); b(2, 5, 1, 1, 5, 1, C.woodD); b(2, 10, 1, 1, 1, 1, C.cream); } },
+
+  mirror: { at: 'hang', w: 5, h: 8, en: 'mirror* reflection* face faces beautiful', fr: 'miroir* reflet* visage* beau belle', es: 'espejo* reflejo* cara caras herm*',
+    make: b => { b(0, 0, 0, 5, 8, 1, C.gold); b(1, 1, 0, 3, 6, 1, '#bcd3de'); b(1, 4, 0, 1, 2, 1, C.white); b(2, 5, 0, 1, 1, 1, C.white); } },
+  painting: { at: 'hang', w: 7, h: 6, en: 'paint* picture* portrait* photo* art artist* draw draws drawing* drew colour* color* remember* memory memories', fr: 'peint* tableau* portrait* photo* art dessin* couleur* souvenir* souvien*', es: 'pint* cuadro* retrato* foto* arte dibuj* color* recuerd* memoria*',
+    make: b => { b(0, 0, 0, 7, 6, 1, C.brass); b(1, 1, 0, 5, 4, 1, C.sky); b(1, 1, 0, 5, 1, 1, C.green); b(2, 2, 0, 2, 1, 1, C.leafD); b(4, 3, 0, 1, 1, 1, C.gold); b(3, 3, 0, 1, 1, 1, C.white); } },
+  map: { at: 'hang', w: 8, h: 6, en: 'map maps journey* adventure* place places country countries road roads path* lost explore* city cities town* village*', fr: 'carte* aventure* lieu* pays route* chemin* perdu* ville* village*', es: 'mapa* aventura* lugar* país países camino* carretera* perdid* ciudad* pueblo*',
+    make: b => { b(0, 0, 0, 8, 6, 1, '#dfc793'); b(1, 2, 0, 3, 3, 1, '#a9b782'); b(5, 1, 0, 2, 2, 1, '#a9b782'); b(3, 1, 0, 1, 1, 1, C.red); b(5, 3, 0, 1, 1, 1, C.red); b(4, 2, 0, 1, 1, 1, C.woodD); b(0, 5, 0, 8, 1, 1, C.woodD); b(6, 4, 0, 1, 1, 1, C.blue); } },
+  banner: { at: 'hang', w: 4, h: 8, en: 'banner* flag flags castle* tower* gold golden', fr: 'bannière* drapeau* château* tour tours doré* or', es: 'bandera* estandarte* castillo* torre* oro dorad*',
+    make: (b, r) => { b(0, 1, 0, 4, 7, 1, r.banner); b(1, 0, 0, 2, 1, 1, r.banner); b(0, 7, 0, 4, 1, 1, C.gold); b(1, 3, 0, 2, 2, 1, C.gold); } },
+  screen: { at: 'hang', w: 7, h: 5, en: 'computer* screen* laptop* internet email* code coding app apps website* movie* film* television tv game games', fr: 'ordinateur* écran* internet courriel* code appli* site film* télé* jeu jeux', es: 'computadora* ordenador* pantalla* internet correo* código app película* tele* juego*',
+    make: (b, r) => { b(0, 0, 0, 7, 5, 1, C.ink); b(1, 1, 0, 5, 3, 1, '#7fc4d8', GLOW); b(1 + r.beat % 3, 2, 0, 2, 1, 1, '#e8f7ff', GLOW); } },
+
+  lamp: { at: 'small', en: 'lamp* lantern* candle* light lights lit glow* bright* hope* died death grief funeral grave prayer* pray*', fr: 'lampe* lanterne* bougie* lumière* lumineu* brill* espoir mort* deuil prière* prier', es: 'lámpara* linterna* vela velas luz luces brill* esperanza muert* duelo rez*',
+    make: (b, r) => { b(1, 0, 1, 1, 1, 1, C.brass); b(1, 1, 1, 1, 2, 1, C.cream); b(1, 3, 1, 1, 1 + r.beat % 2, 1, '#ffd98a', GLOW); } },
+  letter: { at: 'small', en: 'letter* envelope* address* mail note notes postcard* message*', fr: 'lettre* enveloppe* adresse* note* message*', es: 'carta* sobre* dirección nota* mensaje*',
+    make: b => { b(0, 0, 0, 3, 1, 2, C.white); b(1, 0, 1, 1, 1, 1, C.red); b(0, 1, 0, 2, 1, 1, C.cream); } },
+  key: { at: 'small', en: 'key keys lock* unlock*', fr: 'clé* clef* serrure*', es: 'llave* cerradura*', make: b => { b(0, 0, 1, 1, 1, 1, C.gold); b(0, 1, 1, 1, 1, 1, C.gold); b(1, 0, 1, 2, 1, 1, C.gold); b(2, 0, 2, 1, 1, 1, C.gold); } },
+  coins: { at: 'small', en: 'coin* money brass button* jewel* rings silver', fr: 'pièce* argent bouton* bijou* bague* cuivre', es: 'moneda* dinero plata botón botones joya* anillo* latón', make: b => { b(0, 0, 1, 2, 1, 2, C.gold); b(0, 1, 1, 1, 1, 1, C.brass); b(2, 0, 0, 1, 1, 1, C.gold); } },
+  flowers: { at: 'small', en: 'flower* rose roses garden* bloom* petal* lily lilies tulip* daisy daisies spring lovely love loves loved', fr: 'fleur* rose* jardin* pétale* lys tulipe* printemps amour* aim*', es: 'flor* rosa* jardín* jardines pétalo* tulipán* primavera amor* amo ama amaba amar', make: b => { b(1, 0, 1, 1, 2, 1, C.sky); b(1, 2, 1, 1, 1, 1, C.leaf); b(0, 3, 1, 1, 1, 1, C.pink); b(1, 4, 1, 1, 1, 1, C.red); b(2, 3, 1, 1, 1, 1, C.gold); b(1, 3, 0, 1, 1, 1, C.white); b(1, 3, 2, 1, 1, 1, C.leaf); } },
+  tea: { at: 'small', en: 'tea coffee* cup cups kettle* mug* morning', fr: 'thé* café* tasse* théière* bouilloire* matin*', es: 'té café* taza* tetera*', make: (b, r) => { b(0, 0, 1, 2, 2, 2, C.blue); b(2, 1, 1, 1, 1, 1, C.blue); b(0, 2, 1, 1, 1, 1, C.white); if (r.beat % 2) b(1, 3, 1, 1, 1, 1, '#d8d3e2'); else b(0, 4, 1, 1, 1, 1, '#d8d3e2'); } },
+  fruit: { at: 'small', en: 'apple* fruit* pear* lemon* orange* berr* food eat eats eating ate feast*', fr: 'pomme* fruit* poire* citron* baie* nourriture mang*', es: 'manzana* fruta* pera* limón limones naranja* comida* comer comía comió', make: b => { b(0, 0, 0, 3, 1, 3, C.woodL); b(0, 1, 1, 1, 1, 1, C.red); b(1, 1, 0, 1, 1, 1, C.green); b(1, 1, 2, 1, 1, 1, C.orange); b(2, 1, 1, 1, 1, 1, C.gold); b(1, 2, 1, 1, 1, 1, C.red); } },
+  cake: { at: 'small', en: 'cake* birthday* part party parties celebrat* cookie* sweet*', fr: 'gâteau* anniversaire* fête* biscuit* sucré*', es: 'pastel* cumpleaños fiesta* galleta* dulce*', make: b => { b(0, 0, 0, 3, 2, 3, C.pink); b(0, 2, 0, 3, 1, 3, C.white); b(1, 3, 1, 1, 1, 1, C.red); b(1, 4, 1, 1, 1, 1, '#ffd98a', GLOW); } },
+  potion: { at: 'small', en: 'potion* magic* spell* witch* wizard* bottle* medicine enchant* curse*', fr: 'potion* magi* sortilège* sorci* bouteille* remède* enchant*', es: 'poción magia mágic* hechiz* bruj* botella* medicina encant*', make: b => { b(0, 0, 0, 3, 2, 3, '#7fd3b4', GLOW); b(1, 2, 1, 1, 1, 1, '#cfeee4'); b(1, 3, 1, 1, 1, 1, C.woodL); } },
+  globe: { at: 'small', en: 'world* earth globe* everywhere far distant', fr: 'monde* terre* globe* partout loin', es: 'mundo* tierra* globo* lejos', make: b => { b(1, 0, 1, 1, 1, 1, C.brass); b(0, 1, 0, 3, 3, 3, C.blue); b(0, 2, 2, 2, 1, 1, C.green); b(2, 3, 1, 1, 1, 1, C.green); b(2, 1, 2, 1, 1, 1, C.green); } },
+  phone: { at: 'small', en: 'phone* call calls called calling telephone* ring rang voice*', fr: 'téléphone* appel* voix', es: 'teléfono* llam* voz voces', make: b => { b(0, 0, 0, 3, 1, 3, C.ink); b(1, 1, 1, 1, 1, 1, C.gold); b(0, 2, 1, 3, 1, 1, C.ink); } },
+  ship: { at: 'small', en: 'boat* ship ships sail* harbo* captain* fisher*', fr: 'bateau* navire* voile* port ports capitaine* pêch*', es: 'barco* nave* puerto* capitán pesc*', make: b => { b(0, 0, 1, 3, 1, 1, C.wood); b(1, 1, 1, 1, 4, 1, C.woodD); b(0, 2, 1, 1, 2, 1, C.white); b(2, 2, 1, 1, 1, 1, C.white); } },
+  bell: { at: 'small', en: 'bell* chime* church*', fr: 'cloche* clochette* église*', es: 'campana* iglesia*', make: b => { b(0, 0, 0, 3, 1, 3, C.gold); b(1, 1, 1, 1, 1, 1, C.gold); b(0, 1, 1, 3, 1, 1, C.gold); b(1, 2, 1, 1, 1, 1, C.brass); } },
+  hourglass: { at: 'small', en: 'wait waits slow slowly moment* patient* sand', fr: 'moment* lent* sable patien*', es: 'momento* lent* arena pacien*', make: b => { b(0, 0, 0, 3, 1, 3, C.wood); b(1, 1, 1, 1, 1, 1, C.gold); b(1, 2, 1, 1, 1, 1, C.white); b(1, 3, 1, 1, 1, 1, C.white); b(0, 4, 0, 3, 1, 3, C.wood); } },
+  fishbowl: { at: 'small', en: 'fish fishes goldfish pond*', fr: 'poisson* étang*', es: 'pez peces estanque*', make: (b, r) => { b(0, 0, 0, 3, 3, 3, '#a9d3df'); b(r.beat % 2 ? 1 : 0, 1, 2, 2, 1, 1, C.orange); } },
+  umbrella: { at: 'floor', w: 3, d: 3, en: 'umbrella* puddle* wet', fr: 'parapluie* flaque* mouillé*', es: 'paraguas charco* mojad*', make: b => { b(0, 0, 0, 3, 3, 3, C.iron); b(1, 3, 1, 1, 5, 1, C.red); b(1, 8, 1, 1, 1, 1, C.woodL); b(1, 4, 0, 1, 3, 3, C.red); b(0, 4, 1, 3, 3, 1, C.red); } },
+
+  house: { at: 'small', en: 'house* home homes roof* cottage*', fr: 'maison* toit* chez', es: 'casa casas hogar* techo*', make: b => { b(0, 0, 0, 3, 2, 3, C.cream); b(1, 0, 2, 1, 1, 1, C.woodD); b(0, 2, 0, 3, 1, 3, C.red); b(1, 3, 0, 1, 1, 3, C.red); b(2, 1, 2, 1, 1, 1, '#ffd98a', GLOW); } },
+
+  door: { at: 'door', en: 'door* gate* arriv* enter* knock* stranger* visit*', fr: 'porte portes arriv* entr* frapp* visit*', es: 'puerta* lleg* entr* visit*' },
+  window: { at: 'curtain', en: 'window* curtain* wind winds breeze view views', fr: 'fenêtre* rideau* vent vents vue', es: 'ventana* cortina* viento* vista*' },
+
+  rain: { at: 'sky', en: 'rain* storm* thunder* lightning pour* drizzl* cry cried crying tears', fr: 'pluie* pleu* orage* tonnerre* éclair*', es: 'lluvia* llov* llueve tormenta* trueno*' },
+  snow: { at: 'sky', en: 'snow* winter* frost* ice icy cold', fr: 'neige* hiver* gel glace froid*', es: 'nieve* nev* invierno* hielo frío*' },
+  sea: { at: 'sky', en: 'sea seas ocean* river* lake* water* wave waves beach* shore* island*', fr: 'mer mers océan* rivière* fleuve* lac lacs eau* vague* plage* rive* île*', es: 'mar mares océano* río ríos lago* agua* ola olas playa* orilla* isla*' },
+  hills: { at: 'sky', en: 'mountain* hill hills valley* cliff* horizon*', fr: 'montagne* colline* vallée* falaise* horizon*', es: 'montaña* colina* valle* acantilado* horizonte*' },
+  moon: { at: 'sky', en: 'moon* night* evening* dark darkness', fr: 'lune* nuit* soir* sombre*', es: 'luna* noche* oscur*' },
+  sun: { at: 'sky', en: 'sun suns sunny sunlight sunrise sunset summer* noon', fr: 'soleil* été midi', es: 'sol soles verano* mediodía' }
+};
+
+/* The people. The same person looks the same in every room of a keep. g: h = he, s = she, only when the word itself says so. */
+const ROLES = {
+  en: { h: 'man king father dad grandfather grandpa brother son husband uncle boy prince wizard lord gentleman', s: 'woman queen mother mom mum grandmother grandma sister daughter wife aunt girl princess witch lady', '': 'keeper stranger friend child children people person baby captain knight soldier baker farmer sailor doctor teacher thief ghost traveler traveller neighbour neighbor neighbors guard painter writer poet villager villagers partner family men women kids visitor guest merchant' },
+  fr: { h: 'homme roi père papa grand-père frère fils mari oncle garçon prince sorcier monsieur gardien boulanger', s: 'femme reine mère maman grand-mère sœur soeur fille épouse tante princesse sorcière dame gardienne', '': 'ami amie enfant enfants gens personne bébé capitaine chevalier soldat marin voyageur voyageuse voisin voisine famille fantôme poète' },
+  es: { h: 'hombre rey padre papá abuelo hermano hijo esposo tío niño príncipe mago señor', s: 'mujer reina madre mamá abuela hermana hija esposa tía niña princesa bruja señora', '': 'guardián amigo amiga gente persona bebé capitán caballero soldado marinero viajero vecino familia fantasma poeta' }
+};
+const PRONOUNS = { en: { h: 'he him his', s: 'she her hers', me: 'i me my myself i’m i\'m i’ve i\'ve i’d i\'d i’ll i\'ll we us our' }, fr: { h: 'il lui', s: 'elle', me: 'je j moi mon ma mes nous notre' }, es: { h: 'él', s: 'ella', me: 'yo me mi mis nosotros nuestra nuestro' } };
+const PETS = {
+  cat: { en: 'cat cats kitten kittens kitty', fr: 'chat chats chaton chatons chatte', es: 'gato gatos gata gatito' },
+  dog: { en: 'dog dogs puppy puppies hound', fr: 'chien chiens chienne chiot', es: 'perro perros perra cachorro' },
+  bird: { en: 'bird birds raven ravens crow crows owl owls sparrow robin feather feathers wing wings', fr: 'oiseau oiseaux corbeau hibou moineau plume plumes aile ailes', es: 'pájaro pájaros cuervo búho gorrión ala alas' },
+  fox: { en: 'fox foxes wolf wolves', fr: 'renard renards loup loups', es: 'zorro zorros lobo lobos' },
+  rabbit: { en: 'rabbit rabbits bunny hare mouse mice', fr: 'lapin lapins lièvre souris', es: 'conejo conejos liebre ratón' }
+};
+// the four who own the place: write their names and they come in wearing their own coats
+const HOUSE_CATS = { cali: 'calico', neo: 'whitecap', ramses: 'spots', diego: 'rosettes' };
+const COAT_WORDS = { black: 'black', noir: 'black', noire: 'black', negro: 'black', negra: 'black', white: 'white', blanc: 'white', blanche: 'white', blanco: 'white', orange: 'ginger', ginger: 'ginger', roux: 'ginger', naranja: 'ginger', grey: 'grey', gray: 'grey', gris: 'grey', calico: 'calico', spotted: 'spots' };
+const COATS = {
+  white: () => C.white,
+  grey: () => '#8d8a99', ginger: (x, y, z) => (x % 2 ? '#d98c4a' : '#c4743a'), black: () => '#3a3644', cream: () => '#e6d5b8',
+  calico: (x, y, z) => (y === 0 ? C.white : [C.white, '#d98c4a', '#3a3644', C.white, '#d98c4a'][(x + z * 2) % 5]),
+  whitecap: (x, y, z, head) => (head && y > 1 ? '#6a5b52' : C.white),
+  spots: (x, y, z) => ((x + y * 2 + z * 3) % 4 === 0 ? '#54402f' : '#e0bd84'),
+  rosettes: (x, y, z) => ((x * 2 + y + z * 3) % 4 === 0 ? '#6a4327' : '#dba05a')
+};
+
+/* ─────────── reading a sentence for things and people ─────────── */
+const ROOM = { n: 26, h: 20 };        // a room is n × n blocks, with walls h high
+const TOKEN = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
+const LEX = {};                       // word lists, unpacked once per language
+for (const L of ['en', 'fr', 'es']) {
+  const exact = new Map(), start = new Map(), role = new Map(), pro = new Map(), pet = new Map();
+  for (const [k, t] of Object.entries(THINGS)) for (const w of (t[L] || '').split(' ')) if (w) { if (w.endsWith('*')) start.set(w.slice(0, -1), k); else exact.set(w, k); }
+  for (const [g, ws] of Object.entries(ROLES[L])) for (const w of ws.split(' ')) role.set(w, g);
+  for (const [g, ws] of Object.entries(PRONOUNS[L])) for (const w of ws.split(' ')) pro.set(w, g);
+  for (const [k, t] of Object.entries(PETS)) for (const w of t[L].split(' ')) pet.set(w, k);
+  LEX[L] = { exact, start, role, pro, pet };
+}
+const thingFor = (w, L) => {
+  const { exact, start } = LEX[L];
+  if (exact.has(w)) return exact.get(w);
+  for (let n = w.length; n > 2 && n >= w.length - 4; n--) { const k = start.get(w.slice(0, n)); if (k) return k; }
+  return start.get(w) || null;
+};
+// which language is this keep in? count the little words
+function langOf(text) {
+  const c = { en: 0, fr: 0, es: 0 }, sets = { en: ' the and of to was were with that his her my is it ', fr: ' le les des et une est dans du au aux que qui je il elle ', es: ' el los las y una con por del era que yo su muy ' };
+  let n = 0;
+  for (const m of text.slice(0, 6000).toLowerCase().matchAll(TOKEN)) { for (const L in c) if (sets[L].includes(' ' + m[0] + ' ')) c[L]++; if (++n > 800) break; }
+  return c.fr > c.en && c.fr >= c.es ? 'fr' : c.es > c.en ? 'es' : 'en';
+}
+const NOT_NAMES = new Set('monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december christmas halloween easter god english french spanish american canadian mr mrs ms dr sir madam saint st lundi mardi mercredi jeudi vendredi samedi dimanche noël dieu lunes martes miércoles jueves viernes sábado domingo dios'.split(' '));
+const PLACE_BEFORE = new Set('in at from near around across toward towards en à dans depuis vers desde hacia'.split(' '));
+const OPENERS = new Set('this that these those there then when where while what who why how some someone somebody everyone everybody everything nobody nothing something anyone anything one both each most many all another other they it its here now once maybe perhaps still but and yet nous vous ils elles ce cela ça tout tous rien quelque personne puis alors ellos ellas esto eso todo todos nadie nada algo alguien luego'.split(' '));
+const MANY = new Set('people children villagers family men women kids neighbours neighbors enfants gens famille gente familia'.split(' '));
+
+// walk through the whole keep once: who is in it, who is in each sentence, and which words brought them
+let castCache = { text: null };
+function readCast(text, rooms) {
+  if (castCache.text === text && castCache.rooms === rooms) return castCache;
+  const L = langOf(text), lex = LEX[L], cast = new Map(), names = new Set(), per = [];
+  const toks = rooms.map(r => [...r.s.matchAll(TOKEN)].map(m => {
+    let w = m[0].toLowerCase().replace(/’/g, "'"), at = m.index, len = m[0].length, lead = '';
+    const el = (L === 'fr') && /^(l|d|j|qu|s|n|c|m|t)'(.+)$/.exec(w); if (el) { lead = el[1]; w = el[2]; }
+    if (L === 'en') w = w.replace(/'s$/, '');
+    return { w, raw: m[0].replace(/['’]s$/, ''), at, end: at + len, lead };
+  }));
+  for (const t of toks) for (let i = 1; i < t.length; i++) {
+    const { raw, w } = t[i];
+    if (/^\p{Lu}\p{Ll}+$/u.test(raw) && !NOT_NAMES.has(w) && !PLACE_BEFORE.has(t[i - 1].w) && !lex.pro.has(w) && !lex.role.has(w)) names.add(w);
+  }
+  // a name that only ever opens a sentence: "Anna found…", as long as a verb follows it
+  const VERB = { en: /ed$|^(was|is|had|has|said|says|found|went|came|saw|took|made|sat|stood|knew|felt|thought|ran|kept|left|wrote|told|could|would|did|gave|slept|woke|ate)$/, fr: /ait$|^(a|est|avait|fut|dit|prit|vit|fit|alla|vint)$/, es: /(ó|aba|ía)$|^(es|era|fue|tenía|dijo|hizo|vio|tiene)$/ }[L];
+  for (const t of toks) if (t.length > 1 && /^\p{Lu}\p{Ll}{2,}$/u.test(t[0].raw) && VERB.test(t[1].w) && !NOT_NAMES.has(t[0].w) && !OPENERS.has(t[0].w) && !lex.pro.has(t[0].w) && !lex.role.has(t[0].w) && !lex.pet.has(t[0].w) && !thingFor(t[0].w, L)) names.add(t[0].w);
+  // "a cat named Salem": Salem is the cat
+  const petName = new Map();
+  for (const t of toks) for (let i = 2; i < t.length; i++) if (names.has(t[i].w) && /^(named|called|nommée?|appelée?|llamad[oa])$/.test(t[i - 1].w)) for (let j = i - 2; j >= Math.max(0, i - 4); j--) if (lex.pet.has(t[j].w)) { petName.set(t[i].w, lex.pet.get(t[j].w)); break; }
+  const meet = (id, kind, g, label) => { let c = cast.get(id); if (!c) cast.set(id, c = { id, kind, g, label, n: 0, seed: seedOf(id) }); c.n++; return c; };
+  let last = null; const recent = [];
+  toks.forEach((t, i) => {
+    const here = new Map();
+    const add = (c, k, many) => { const h = here.get(c.id) || { c, words: [], many: 0 }; h.words.push([k.at, k.end]); h.many = Math.max(h.many, +many || 0); here.set(c.id, h); if (c.id !== 'me' && !many && (c.kind === 'person' || c.named)) { last = c; const j = recent.indexOf(c); if (j >= 0) recent.splice(j, 1); recent.unshift(c); } };
+    for (let q = 0; q < t.length; q++) {
+      const k = t[q], { w } = k;
+      if (k.lead === 'j') { add(meet('me', 'person', '', 'me'), k); }
+      if (HOUSE_CATS[w] && /^\p{Lu}/u.test(k.raw)) { const c = meet(w, 'cat', '', w); c.named = true; add(c, k); continue; }
+      if (petName.has(w)) { const c = meet(petName.get(w), petName.get(w), '', w); c.named = true; add(c, k); continue; }
+      if (lex.pet.has(w) && !(w === 'wing' || w === 'wings')) {
+        const kind = lex.pet.get(w), c = meet(kind, kind, '', kind), near = [t[q - 1], t[q - 2], t[q + 1]].map(x => x && COAT_WORDS[x.w]).find(Boolean);
+        if (near && !c.coat) c.coat = near;
+        add(c, k, /[^s]s$|x$|mice/.test(w) && w !== 'souris' ? ({ three: 3, trois: 3, tres: 3, four: 4, quatre: 4, cuatro: 4 }[(t[q - 1] || {}).w] || 2) : 0); continue;
+      }
+      if (names.has(w) && /^\p{Lu}/u.test(k.raw)) { add(meet(w, 'person', '', w), k); continue; }
+      if (lex.role.has(w)) { add(meet(w.replace(/s$/, ''), 'person', lex.role.get(w), w), k, MANY.has(w) ? 3 : 0); continue; }
+      const p = lex.pro.get(w);
+      if (p === 'me') { add(meet('me', 'person', '', 'me'), k); continue; }
+      if (p) { // he / she: the most recent person it can belong to
+        const c = recent.find(x => x.g === p) || recent.find(x => !x.g);
+        if (c) { if (!c.g) c.g = p; add(c, k); }
+      }
+    }
+    per.push([...here.values()]);
+  });
+  return castCache = { text, rooms, L, cast, per, toks };
+}
+
+/* ─────────── furnishing a room ─────────── */
+const EYE = 6;   // a block with a small eye on its front (7 = a yellow eye, for black cats)
+const SKINS = ['#f0c8a4', '#e2b592', '#c98f68', '#a56f4c', '#7d5238', '#f3d3b8'], HAIR = ['#3a2c2a', '#6b4530', '#b9763f', '#d9b26a', '#8d8a99', '#a3472f', '#2b2733'], ROBES = ['#5479ad', '#b94d4c', '#6a935c', '#8f79bd', '#d0903f', '#7d3346', '#3f7f86', '#c7788f'];
+function person(b, c, n = 0) {
+  const r = rng(c.seed * 7 + n * 131 + 3), pick = a => a[Math.floor(r() * a.length)], id = c.id;
+  const me = id === 'me', robe = me ? ME.robe : pick(ROBES), skin = me ? ME.skin : pick(SKINS), hair = me ? ME.hair : pick(HAIR), style = Math.floor(r() * 4);
+  const small = /^(child|children|kid|boy|girl|baby|enfant|garçon|fille|bébé|niño|niña|bebé|son|daughter)$/.test(id), body = small ? 2 : 4, y = 1 + body;
+  b(0, 0, 1, 1, 1, 2, C.woodD); b(3, 0, 1, 1, 1, 2, C.woodD);
+  b(0, 1, 0, 4, body, 3, robe); b(0, 1, 0, 4, 1, 3, tint(robe, .8));
+  if (!small) { b(0, 2, 2, 1, 2, 1, tint(robe, 1.14)); b(3, 2, 2, 1, 2, 1, tint(robe, 1.14)); b(0, 2, 2, 1, 1, 1, skin); b(3, 2, 2, 1, 1, 1, skin); }
+  b(0, y, 0, 4, 3, 3, skin);
+  b(0, y + 3, 0, 4, 1, 3, hair); b(0, y, 0, 4, 3, 1, hair);
+  if (style === 1) { b(0, y, 0, 1, 3, 2, hair); b(3, y, 0, 1, 3, 2, hair); }
+  if (style === 2) b(1, y + 4, 0, 2, 1, 2, hair);
+  if (style === 3) b(0, y - 1, 0, 4, 2, 1, hair);
+  b(0, y + 1, 2, 1, 1, 1, skin, EYE); b(2, y + 1, 2, 1, 1, 1, skin, EYE);   // eyes
+  if (me) { b(0, y + 3, 0, 4, 1, 3, robe); b(0, y, 0, 4, 3, 1, robe); b(1, y + 4, 0, 2, 1, 2, robe); }
+  else if (/^(king|queen|roi|reine|rey|reina|prince|princess|princesse|príncipe|princesa)$/.test(id)) { b(0, y + 4, 0, 4, 1, 3, C.gold); b(1, y + 4, 1, 2, 1, 1, hair); b(0, y + 5, 2, 1, 1, 1, C.gold); b(3, y + 5, 2, 1, 1, 1, C.gold); b(3, y + 5, 0, 1, 1, 1, C.gold); }
+  else if (/^(witch|wizard|sorci|bruja|mago)/.test(id)) { b(-1, y + 3, -1, 6, 1, 5, '#3b3056'); b(0, y + 4, 0, 4, 1, 3, '#4b3d6e'); b(1, y + 5, 0, 2, 2, 2, '#4b3d6e'); }
+  else if (/^(knight|soldier|guard|chevalier|soldat|caballero|soldado)$/.test(id)) { b(0, y, 0, 4, 4, 3, C.stone); b(0, y + 1, 2, 4, 1, 1, C.ink); b(1, y + 4, 0, 2, 2, 2, C.red); }
+  else if (/^(baker|boulanger)/.test(id)) { b(0, y + 3, 0, 4, 1, 3, C.white); b(0, y + 4, 0, 4, 2, 3, C.white); }
+  else if (/^(sailor|captain|marin|capitaine|marinero|capitán)$/.test(id)) { b(0, y + 3, 0, 4, 1, 3, C.white); b(0, y + 4, 0, 4, 1, 3, C.navy); }
+  else if (/^(ghost|fantôme|fantasma)$/.test(id)) { b(0, 0, 0, 4, y + 4, 3, '#e8e6f4'); b(0, y + 1, 2, 1, 1, 1, '#e8e6f4', EYE); b(2, y + 1, 2, 1, 1, 1, '#e8e6f4', EYE); }
+  else if (/^(keeper|gardien|gardienne|guardián)$/.test(id)) { b(-1, y + 3, -1, 6, 1, 5, C.woodD); b(0, y + 4, 0, 4, 1, 3, C.woodD); b(4, 2, 3, 1, 1, 1, '#ffd98a', GLOW); b(4, 3, 3, 1, 1, 1, C.brass); }
+}
+function animal(b, c, n, sit) {
+  if (c.kind === 'bird') { b(0, 0, 0, 3, 1, 3, C.woodD); b(1, 1, 1, 1, 5, 1, C.woodD); b(0, 6, 1, 3, 1, 1, C.woodD); const f = ['#3a3644', '#5479ad', '#b94d4c', '#d0903f'][(c.seed + n) % 4]; b(1, 7, 0, 1, 2, 3, f); b(1, 9, 1, 1, 1, 2, f); b(1, 9, 3, 1, 1, 1, C.gold); return; }
+  if (c.kind === 'rabbit') { b(0, 0, 0, 3, 2, 4, C.cream); b(0, 1, 3, 3, 3, 2, C.cream); b(0, 4, 3, 1, 2, 1, C.cream); b(2, 4, 3, 1, 2, 1, C.pink); b(0, 2, 4, 1, 1, 1, C.cream, EYE); b(2, 2, 4, 1, 1, 1, C.cream, EYE); b(1, 1, -1, 1, 1, 1, C.white); return; }
+  const cat = c.kind === 'cat', fox = c.kind === 'fox', coats = ['grey', 'ginger', 'black', 'cream'];
+  const coat = cat ? COATS[HOUSE_CATS[c.id] || c.coat || coats[(c.seed + n) % 4]] : fox ? (x, y, z, h) => (y < 1 ? '#3a2c2a' : h && z > 0 && y < 2 ? C.white : '#d0703a') : (x, y, z) => (z % 3 === 1 ? '#8a5c3c' : '#a8764c');
+  const f = (x, y, z, w, h, d, head) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) for (let k = 0; k < d; k++) b(x + i, y + j, z + k, 1, 1, 1, coat(x + i, head ? j : y + j, z + k, head)); };
+  let hy = 2, hz = 4;
+  if (sit) { f(0, 0, 0, 3, 3, 3); f(0, 0, 3, 1, 1, 1); f(2, 0, 3, 1, 1, 1); f(3, 0, 0, 1, 1, 3); hy = 3; hz = 1; }
+  else { for (const [x, z] of [[0, 0], [2, 0], [0, 4], [2, 4]]) f(x, 0, z, 1, 1, 1); f(0, 1, 0, 3, 2, 5); f(1, 2, -1, 1, 3, 1); if (fox) b(1, 4, -1, 1, 1, 1, C.white); }
+  f(0, hy, hz, 3, 3, 3, true);
+  if (cat || fox) { f(0, hy + 3, hz + 1, 1, 1, 1, true); f(2, hy + 3, hz + 1, 1, 1, 1, true); } else { b(-0, hy + 2, hz, 1, 1, 1, '#6b4530'); b(2, hy + 2, hz, 1, 1, 1, '#6b4530'); b(1, hy, hz + 3, 1, 1, 1, C.cream); }
+  const eye = coat === COATS.black ? EYE + 1 : EYE;
+  for (const x of [0, 2]) b(x, hy + 1, hz + 2, 1, 1, 1, coat(x, 1, hz + 2, true), eye); b(1, hy, hz + 2, 1, 1, 1, cat ? C.pink : C.ink);
+}
+
+// the bones of a room: floors and walls change with each paragraph, windows with the architecture
+const FLOORS = [
+  (x, z) => tint('#8d6344', .9 + (z % 3 === 0 ? -.12 : 0) + noise(Math.floor(x / 7) + Math.floor(z / 3) * 5, 1, Math.floor(z / 3)) * .2),
+  (x, z) => ((Math.floor(x / 3) + Math.floor(z / 3)) % 2 ? '#d9ccb4' : '#6f6480'),
+  (x, z) => tint('#8a8396', .86 + noise(Math.floor((x + (Math.floor(z / 4) % 2) * 3) / 6), 2, Math.floor(z / 4)) * .26 - (z % 4 === 0 || (x + (Math.floor(z / 4) % 2) * 3) % 6 === 0 ? .14 : 0)),
+  (x, z) => tint('#a9714d', .9 + ((x % 4 === 0) !== (z % 4 === 0) ? -.13 : 0) + noise(x >> 2, 3, z >> 2) * .14)
+];
+const WALLS = [['#7d7396', '#6a6184'], ['#5c7a80', '#4d6a70'], ['#a4705f', '#8f5f51'], ['#7f8b63', '#6d7955'], ['#9a86ad', '#86739a'], ['#b08a5a', '#99774c']];
+
+function furnish(room, info, o) {
+  // room: {s, done, para, i} · info: what readCast found · o: {seed, style, banner, stone, trim, skip}
+  const L = info.L, N = ROOM.n, objs = [], sky = new Set(), words = [];
+  const rs = rng(o.seed * 31 + room.para * 977 + 5), one = rng(o.seed * 53 + room.i * 389 + 11);
+  const cloths = ['#8c4a5e', '#4f6f9c', '#5f7f5a', '#b0803c', '#6f5a9a'];
+  const kit = { cloth: cloths[Math.floor(rs() * 5)], banner: o.banner, rnd: null, beat: 0 };
+  // which words bring something in
+  const found = new Map();
+  for (const t of info.toks[room.i] || []) {
+    if (o.skip != null && t.at < o.skip && t.end >= o.skip) continue;   // the word still being typed waits for its last letter
+    const k = thingFor(t.w, L); if (!k) continue;
+    if (!found.has(k)) found.set(k, []); found.get(k).push([t.at, t.end]);
+  }
+  const folk = (info.per[room.i] || []).filter(p => o.skip == null || p.words.some(([a, b]) => !(a < o.skip && b >= o.skip)));
+  const filler = room.done && [...found.keys()].filter(k => /wall|floor/.test(THINGS[k].at)).length < 2;
+  if (filler) { const opts = ['books', 'chest', 'chair', 'tree', 'barrel', 'wardrobe', 'clock', 'desk'].filter(k => !found.has(k)); const a = opts.splice(Math.floor(one() * opts.length), 1)[0]; found.set(a, []); if ([...found.keys()].filter(k => /wall|floor/.test(THINGS[k].at)).length < 2) found.set(opts[Math.floor(one() * opts.length)], []); }
+
+  // floor space, so nothing stands inside anything else
+  const used = new Uint8Array(N * N), tall = new Uint8Array(N * N);
+  const free = (x, z, w, d) => { if (x < 0 || z < 0 || x + w > N || z + d > N) return false; for (let a = x; a < x + w; a++) for (let c = z; c < z + d; c++) if (used[c * N + a]) return false; return true; };
+  const take = (x, z, w, d, h) => { for (let a = Math.max(0, x); a < Math.min(N, x + w); a++) for (let c = Math.max(0, z); c < Math.min(N, z + d); c++) { used[c * N + a] = 1; tall[c * N + a] = Math.max(tall[c * N + a], h); } };
+  take(0, 16, 3, 8, 0);   // keep the doorway clear
+  const size = make => { let x0 = 99, x1 = -99, z0 = 99, z1 = -99, h = 0; make((x, y, z, w, hh, d) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x + w); z0 = Math.min(z0, z); z1 = Math.max(z1, z + d); h = Math.max(h, y + hh); }); return { w: x1 - x0, d: z1 - z0, h, x0, z0 }; };
+  const add = (key, ws, make, axis, X, Y, Z, extra = {}) => {
+    const seed = o.seed + room.i * 17 + key.length * 7;
+    const build = beat => { const m = new Map(); const k = { ...kit, beat, rnd: rng(seed) };
+      make((x, y, z, w, h, d, c, kind = 0) => { for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) for (let l = z; l < z + d; l++) { const id = i * 10000 + j * 100 + l; if (c == null) m.delete(id); else m.set(id, [i, j, l, c, kind]); } }, k);
+      const out = []; for (const [i, j, l, c, kind] of m.values()) out.push(axis === 'x' ? { x: X + l, y: Y + j, z: Z + i, c, kind, ax: 'x' } : { x: X + i, y: Y + j, z: Z + l, c, kind, ax: 'z' }); return out; };
+    const ob = { key, words: ws, build, beats: new Map(), ...extra }; objs.push(ob); for (const [a, b] of ws) words.push([a, b, key]); return ob;
+  };
+  const dry = k => size((b) => THINGS[k].make(b, { ...kit, rnd: () => .5 }));
+
+  const keys = [...found.keys()], at = p => keys.filter(k => THINGS[k].at === p);
+  for (const k of at('sky')) { sky.add(k); for (const [a, b] of found.get(k)) words.push([a, b, 'view']); }
+  const door = found.has('door'), curtain = found.has('window');
+  if (door) for (const [a, b] of found.get('door')) words.push([a, b, 'door']);
+  if (curtain) for (const [a, b] of found.get('window')) words.push([a, b, 'view']);
+  // against the walls: beside the window first, then along the left wall
+  const late = [];
+  for (const k of at('wall')) {
+    const m = dry(k); let put = null;
+    const tryZ = X => { if (put || (m.h > 5 && X + m.w > 9 && X < 18)) return; if (free(X, 0, m.w, m.d)) put = ['z', X, 0, m.w, m.d]; };
+    const tryX = Z => { if (!put && Z + m.w <= 16 && free(0, Z, m.d, m.w)) put = ['x', 0, Z, m.d, m.w]; };
+    for (const X of [1, 0, 2]) tryZ(X); for (const X of [18, 19, 17]) if (X + m.w <= N) tryZ(X); for (let Z = 6; Z <= 12; Z++) tryX(Z); for (let Z = 5; Z >= 0; Z--) tryX(Z);
+    if (!put) { late.push(k); continue; }
+    const [ax, X, Z, w, d] = put; take(X, Z, w + (ax === 'x' ? 1 : 0), d + (ax === 'z' ? 1 : 0), m.h);
+    add(k, found.get(k), THINGS[k].make, ax, X, 1, Z, { perch: k === 'bed' ? [X + 3, 5, Z + 7] : null });
+  }
+  // the table, and the small things on it
+  const small = at('small'), TX = 7, TZ = 9, table = small.length > 0;
+  if (table && free(TX, TZ, 10, 4)) {
+    take(TX - 1, TZ - 1, 12, 6, 5);
+    add('table', [], b => { b(0, 3, 0, 10, 1, 4, C.woodL); for (const x of [0, 9]) for (const z of [0, 3]) b(x, 0, z, 1, 3, 1, C.wood); }, 'z', TX, 1, TZ);
+    small.slice(0, 3).forEach((k, i) => add(k, found.get(k), THINGS[k].make, 'z', TX + [0, 4, 7][i] + (small.length === 1 ? 4 : 0), 5, TZ + (i === 1 ? 1 : 0)));
+  }
+  const rest = small.slice(3, 6);
+  // free-standing things
+  const spots = [[19, 8], [5, 18], [18, 14], [12, 19], [19, 20], [6, 11], [5, 5], [13, 14]];
+  const stand = (w, d, list = spots) => { for (const [x, z] of list) if (free(x, z, w, d)) return [x, z]; for (let z = N - d - 1; z >= 1; z--) for (let x = N - w - 1; x >= 4; x--) if (free(x, z, w, d)) return [x, z]; return null; };
+  for (const k of [...at('floor'), ...late].slice(0, 5)) {
+    const m = dry(k), p = stand(m.w + 1, m.d + 1); if (!p) continue;
+    take(p[0], p[1], m.w + 1, m.d + 1, m.h);
+    add(k, found.get(k), THINGS[k].make, 'z', p[0], 1, p[1], { perch: k === 'chair' ? [p[0] + 1, 4, p[1] + 1] : k === 'boxes' ? [p[0], 5, p[1]] : null });
+  }
+  rest.forEach(k => { const p = stand(5, 5); if (!p) return; take(p[0], p[1], 5, 5, 4); add(k + '-crate', [], b => { b(0, 0, 0, 5, 3, 4, C.wood); b(0, 1, 0, 5, 1, 4, C.woodD); }, 'z', p[0], 1, p[1]); add(k, found.get(k), THINGS[k].make, 'z', p[0] + 1, 4, p[1]); });
+  // on the walls, wherever nothing tall is in the way
+  const hangs = [['z', 0, 8], ['z', 19, 7], ['x', 5, 9]];
+  for (const k of at('hang')) for (let i = 0; i < hangs.length; i++) {
+    const [ax, from, len] = hangs[i], t = THINGS[k]; if (t.w > len) continue;
+    const s0 = from + Math.floor((len - t.w) / 2); let ok = true;
+    for (let q = s0; q < s0 + t.w; q++) for (let e = 0; e < 5; e++) if (tall[ax === 'z' ? e * N + q : q * N + e] > 9) ok = false;
+    if (!ok) continue;
+    hangs.splice(i, 1); add(k, found.get(k), THINGS[k].make, ax, ax === 'z' ? s0 : 0, 10, ax === 'z' ? 0 : s0); break;
+  }
+  // people and animals come in last
+  const fs = [[6, 16], [13, 19], [20, 18], [5, 12], [18, 20], [9, 21], [21, 13], [21, 21], [4, 22]]; let nf = 0;
+  for (const { c, words: ws, many } of folk) for (let n = 0; n < (many || 1) && nf < 7; n++) {
+    const cc = (many && c.kind === 'cat' && !c.named && [...info.cast.values()].filter(q => q.kind === 'cat' && q.named)[n]) || c;   // "four cats" means the ones you named
+    const pers = c.kind === 'person', perchOn = c.kind === 'cat' && objs.find(q => q.perch && !q.busy), id = 'folk-' + c.id + (n ? '-' + n : ''), w0 = n ? [] : ws;
+    if (perchOn) { perchOn.busy = true; const [x, y, z] = perchOn.perch; add(id, w0, b => animal(b, cc, n, true), 'z', x, y, z, { folk: true }); nf++; continue; }
+    const sit = !pers && c.kind === 'cat' && (c.seed + n + room.i) % 2 === 0, ax = (nf + room.i) % 2 ? 'x' : 'z';
+    const W = pers ? 5 : 4, D = pers ? 4 : sit ? 5 : c.kind === 'dog' ? 9 : 8, p = stand(ax === 'z' ? W : D, ax === 'z' ? D : W, fs); if (!p) continue;
+    take(p[0], p[1], ax === 'z' ? W : D, ax === 'z' ? D : W, 9); nf++;
+    add(id, w0, b => pers ? person(b, c, n) : animal(b, cc, n, sit), ax, p[0] + (!pers && ax === 'x' ? 1 : 0), 1, p[1] + (!pers && ax === 'z' ? 1 : 0), { folk: true });
+  }
+  // things arrive in the order the words do
+  const first = k => k.words.length ? k.words[0][0] : 1e9; let ti = Math.min(1e9, ...objs.filter(q => small.includes(q.key)).map(first));
+  objs.sort((a, b) => (a.key === 'table' ? ti - .5 : first(a)) - (b.key === 'table' ? ti - .5 : first(b)));
+  words.sort((a, b) => a[0] - b[0]);
+  return { objs, words, sky, door, curtain, floor: Math.floor(rs() * FLOORS.length), wall: Math.floor(rs() * WALLS.length), paper: Math.floor(rs() * 3), rug: cloths[Math.floor(rs() * 5)], done: room.done, style: o.style, stone: o.stone, trim: o.trim, sig: [o.style, room.para, room.done, door, curtain].join() };
+}
+
+// walls, floor, window and doorway as blocks
+function shell(R, night) {
+  const N = ROOM.n, H = ROOM.h, out = [], P = (x, y, z, c, kind = 0) => out.push({ x, y, z, c, kind });
+  const [wa, wb] = WALLS[R.wall], floor = FLOORS[R.floor], trim = R.trim, WX = 10, WW = 7, WY = 6, WH = 11;
+  const inWin = (x, y) => { const a = x - WX, b = y - WY; if (a < 0 || b < 0 || a >= WW || b >= WH) return false;
+    if (R.style === 'abbey') return b < WH - 3 || Math.abs(a - 3) <= WH - 1 - b;           // pointed arch
+    if (R.style === 'sky') return (a - 3) ** 2 + ((b - 5) * .72) ** 2 <= 12;               // round window
+    return true; };                                                                        // tall window
+  const paint = (u, y) => y <= 1 ? trim : y === 6 && R.paper !== 2 ? '#7a5238' : y < 6 && R.paper !== 2 ? tint('#8f5f3f', u % 4 === 0 ? .8 : .96) : R.paper === 0 ? (Math.floor(u / 2) % 2 ? wa : wb) : R.paper === 1 ? ((u + y * 2) % 6 === 0 && y % 3 === 0 ? tint(wa, 1.25) : wa) : tint(R.stone, .84 + noise(Math.floor((u + (Math.floor(y / 2) % 2) * 2) / 4), 5, Math.floor(y / 2)) * .22);
+  for (let x = -2; x < N; x++) for (let z = -2; z < N; z++) {
+    const rug = x >= 6 && x <= 21 && z >= 7 && z <= 19, edge = x === 6 || x === 21 || z === 7 || z === 19;
+    P(x, 0, z, x < 0 || z < 0 ? R.stone : rug ? (edge ? tint(R.rug, 1.28) : (x + z) % 6 === 0 ? tint(R.rug, .86) : R.rug) : floor(x, z));
+    if (x === N - 1 || z === N - 1) for (let y = -1; y >= -3; y--) P(x, y, z, tint(y === -1 ? trim : R.stone, .88 + noise(x, y, z) * .16));
+  }
+  for (let y = 1; y <= H; y++) for (let u = -2; u < N; u++) {
+    if (u >= 0 && !inWin(u, y)) P(u, y, -1, y === H ? trim : paint(u, y));
+    if (inWin(u, y)) { const a = u - WX, b = y - WY, bar = R.style === 'sky' ? (a === 3 || b === 5) : (a === 3 || b === 4 || b === 8);
+      P(u, y, -2, bar ? trim : R.style === 'abbey' ? ['#c58fae', '#7fa6cf', '#e2c27a', '#8fb98f'][(a * 2 + b * 3) % 4] : '#dfeaf5', bar ? 0 : 5); }
+    else P(u, y, -2, y === H ? trim : tint(R.stone, .9 + noise(u, y, 7) * .14));
+    // the left wall, with its doorway
+    const dx = u - 19.5, dw = u >= 17 && u <= 22 && y <= (Math.abs(dx) > 2 ? 9 : Math.abs(dx) > 1 ? 10 : 11);
+    if (u >= 0 && !dw) P(-1, y, u, y === H ? trim : u >= 16 && u <= 23 && y <= 12 && (u === 16 || u === 23 || y >= 10) ? trim : paint(u, y));
+    if (u >= -1) P(-2, y, u, dw ? (R.door ? '#ffdf9c' : '#2a2438') : y === H ? trim : tint(R.stone, .9 + noise(3, y, u) * .14), dw && R.door ? GLOW : 0);
+  }
+  if (R.door) for (let y = 1; y <= 10; y++) for (let k = 0; k < 5; k++) P(k, y, 16, y === 3 || y === 8 ? C.iron : tint(C.wood, k % 2 ? .92 : 1.05));   // the door stands open
+  else for (let y = 1; y <= 11; y++) for (let z = 17; z <= 22; z++) if (y <= (Math.abs(z - 19.5) > 2 ? 9 : Math.abs(z - 19.5) > 1 ? 10 : 11)) P(-1, y, z, y === 3 || y === 8 ? C.iron : z === 21 && y === 5 ? C.brass : tint(C.wood, z % 2 ? .82 : .92));
+  P(0, 1, 0, trim);
+  for (let x = WX - 1; x <= WX + WW; x++) P(x, WY - 1, 0, trim);       // window sill
+  if (R.curtain) for (let y = 3; y <= WY + WH; y++) for (const [x, s] of [[WX - 2, 1], [WX - 1, 1], [WX + WW, -1], [WX + WW + 1, -1]]) { P(x, y, 0, tint(R.rug, (x % 2 ? 1.1 : .92))); if (y < 8 && x === WX - 1) P(x + s, y, 0, tint(R.rug, 1)); }
+  if (R.curtain) for (let x = WX - 3; x <= WX + WW + 2; x++) P(x, WY + WH + 1, 0, C.brass);
+  // two wall lamps: they light when the sentence gets its full stop
+  for (const [x, y, z] of [[8, 11, 0], [18, 11, 0]]) if (!R.curtain || x === 18 || true) { P(x, y - 1, z, C.brass); P(x, y, z, R.done ? '#ffd98a' : '#4a4358', R.done ? GLOW : 0); P(x, y + 1, z, R.done ? '#fff0c4' : '#4a4358', R.done ? GLOW : 0); }
+  return out;
+}
+
+/* ─────────── lighting and drawing a room ─────────── */
+const HEADROOM = 48;   // empty pixels above the walls, so things can drop in from up there
+const BAYER = [0, .5, .75, .25];
+function paintRoom(R, beat, night, lift) {
+  const N = ROOM.n, K = (x, y, z) => ((x + 8) * 64 + (y + 8)) * 64 + (z + 8);
+  const skey = R.sig + night; if (R.shellKey !== skey) { R.shellKey = skey; R.shell = shell(R, night); }
+  const vs = R.shell.slice(), lights = [];
+  if (R.done) lights.push([8, 11, 2, 1, 14], [18, 11, 2, 1, 14], [14, 12, 14, .75, 24]);
+  if (R.door) lights.push([1, 5, 19, .8, 11]);
+  R.objs.forEach((ob, i) => {
+    const l = lift(ob, i); if (l == null) return;
+    const bk = beat % 6; let v = ob.beats.get(bk); if (!v) ob.beats.set(bk, v = ob.build(bk));
+    let gx = 0, gy = 0, gz = 0, n = 0;
+    for (const q of v) { vs.push({ x: q.x, y: q.y + l, z: q.z, c: q.c, kind: q.kind, o: i + 1, front: q.ax }); if (q.kind === GLOW) { gx += q.x; gy += q.y; gz += q.z; n++; } }
+    if (n) lights.push([gx / n, gy / n + 1, gz / n + 1, Math.min(1.1, .5 + n * .05), ob.key === 'fire' ? 13 : 8]);
+  });
+  const occ = new Set(); for (const v of vs) occ.add(K(v.x, v.y, v.z));
+  const list = []; let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  for (let i = 0; i < vs.length; i++) { const v = vs[i];
+    if (occ.has(K(v.x + 1, v.y, v.z)) && occ.has(K(v.x, v.y + 1, v.z)) && occ.has(K(v.x, v.y, v.z + 1))) continue;
+    v.ax = (v.x - v.z) * 4; v.ay = (v.x + v.z) * 2 - (v.y + 1) * 4; list.push(v); }
+  minX = -(N + 2) * 4 - 4; maxX = (N + 2) * 4 + 4; minY = -(ROOM.h + 3) * 4 - 8 - HEADROOM; maxY = (N * 2 - 2) * 2 + 24;
+  list.sort((a, b) => (a.x + a.y + a.z) - (b.x + b.y + b.z));
+  const W = maxX - minX, H = maxY - minY, OX = -minX, OY = -minY, ids = new Uint16Array(W * H), img = new ImageData(W, H), buf = new Uint32Array(img.data.buffer);
+  const amb = night ? (R.done ? [.54, .5, .64] : [.44, .43, .62]) : (R.done ? [.88, .87, .9] : [.66, .69, .78]), warm = night ? [.78, .6, .34] : [.2, .15, .06];
+  let glass = [1e9, 1e9, -1, -1];
+  for (const v of list) {
+    const [r, g, b] = rgb(v.c), x0 = v.ax + OX - 4, y0 = v.ay + OY;
+    let cT, cL, cR;
+    if (v.kind === 5) { // window glass: see-through, with a streak of shine
+      const col = R.style === 'abbey', a = col ? 150 : (v.x + v.y) % 5 === 0 ? 70 : 22, p = ((a << 24) | (b << 16) | (g << 8) | r) >>> 0; cT = cL = cR = p;
+      glass = [Math.min(glass[0], x0), Math.min(glass[1], y0), Math.max(glass[2], x0 + 8), Math.max(glass[3], y0 + 8)];
+    } else if (v.kind === GLOW) { cT = pack(r, g, b); cL = pack(r * .97, g * .95, b * .92); cR = pack(r * .92, g * .88, b * .82); }
+    else {
+      // how much lamplight reaches this block, in dithered steps so it stays pixel art
+      let l = 0; for (const [lx, ly, lz, p, rad] of lights) { const d = Math.hypot(v.x - lx, (v.y - ly) * .8, v.z - lz) / rad; if (d < 1) l += p * (1 - d) ** 1.3; }
+      if (!night && v.y <= 1 && v.z > 1 && v.z < 13 && v.x - v.z * .35 > 9.4 && v.x - v.z * .35 < 16.6 && Math.abs(v.x - v.z * .35 - 13) > .5) l += 1.3;   // sun through the window
+      l = Math.min(1.25, l); l = Math.floor(l * 6 + BAYER[(v.x & 1) + ((v.y + v.z) & 1) * 2]) / 6;
+      const top = .06 * ((occ.has(K(v.x + 1, v.y + 1, v.z)) ? 1 : 0) + (occ.has(K(v.x - 1, v.y + 1, v.z)) ? 1 : 0) + (occ.has(K(v.x, v.y + 1, v.z + 1)) ? 1 : 0) + (occ.has(K(v.x, v.y + 1, v.z - 1)) ? 1 : 0));
+      const foot = occ.has(K(v.x, v.y - 1, v.z + 1)) ? .06 : 0, foot2 = occ.has(K(v.x + 1, v.y - 1, v.z)) ? .06 : 0;
+      const lr = amb[0] + warm[0] * l, lg = amb[1] + warm[1] * l, lb = amb[2] + warm[2] * l, f1 = 1.04 - top, f2 = .88 - foot, f3 = .74 - foot2;
+      cT = pack(r * lr * f1, g * lg * f1, b * lb * f1); cL = pack(r * lr * f2, g * lg * f2, b * lb * f2); cR = pack(r * lr * f3, g * lg * f3, b * lb * f3);
+    }
+    for (let c = 0; c < 8; c++) { const u = U[c], l = 4 - u, px = x0 + c; for (let yy = u; yy < l + 4; yy++) { const Y = y0 + yy; if (Y < 0 || Y >= H || px < 0 || px >= W) continue; const q = Y * W + px; buf[q] = yy < l ? cT : c < 4 ? cL : cR; ids[q] = v.o || (v.kind === 5 ? 60000 : 50000); } }
+    if (v.kind >= EYE) { const e = v.kind === EYE ? pack(38, 30, 46) : pack(238, 208, 96), right = v.front === 'x', ex = x0 + (right ? 5 : 1); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const q = (y0 + (right ? 5 - i : 3 + i) + j - (right ? 1 : 0) + 0) * W + ex + i; if (ids[q] === v.o) buf[q] = e; } }
+  }
+  for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) { const q = y * W + x; if (ids[q] && ids[q] !== 60000 && !ids[q - W]) { const p = buf[q]; buf[q] = pack((p & 255) * 1.15, ((p >> 8) & 255) * 1.15, ((p >> 16) & 255) * 1.15); } }
+  const cv = R.cv || (R.cv = document.createElement('canvas')); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } cv.getContext('2d').putImageData(img, 0, 0);
+  return R.art = { canvas: cv, W, H, OX, OY, ids, glass };
+}
+
 /* ─────────── the living scene ─────────── */
-const canvas = $('world'), ctx = canvas.getContext('2d');
+const canvas = $('world'); let ctx = canvas.getContext('2d', { alpha: false });
+const pen = c => { ctx = c; };   // draw somewhere else for a moment (used by Picture)
 const cam = { zoom: 0, panX: 0, panY: 0, s: 1, ox: 0, oy: 0 };
 let fade = null, rise = null, sparks = [], bursts = [], blooms = new Map(), glints = [], hoverW = -1, last = 0, rafOn = false;
 const R = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(7);
@@ -599,22 +1125,28 @@ function layout() {
   const cw = Math.round(r.width * dpr), ch = Math.round(r.height * dpr);
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   if (!art) return;
-  const small = r.width < 560, mt = (small ? 70 : 96) * dpr, mb = (small ? 64 : 80) * dpr, mx = (small ? 12 : 40) * dpr;
+  const keysUp = document.body.classList.contains('keys'), small = r.width < 560, mt = (keysUp ? 6 : small ? 70 : 96) * dpr, mb = (keysUp ? 6 : small ? 64 : 80) * dpr, mx = (small ? 12 : 40) * dpr;
   const fit = Math.max(1, Math.floor(Math.min((cw - mx * 2) / art.W, (ch - mt - mb) / art.H) + CONFIG.fitBoost));
   cam.s = Math.max(1, Math.min(14, fit + cam.zoom));
   cam.ox = Math.round(cw / 2 - art.W * cam.s / 2 + cam.panX * dpr);
   cam.oy = Math.round(mt + (ch - mt - mb) / 2 - art.H * cam.s / 2 + cam.panY * dpr);
   cam.dpr = dpr; cam.cw = cw; cam.ch = ch;
+  if (inside) {   // a room sits above its sentence
+    const cap = small && document.body.classList.contains('writing') ? 0 : $('line').parentElement.offsetHeight, rw = (ROOM.n + 2) * 8 + 8, rh = (ROOM.h + 3) * 4 + 8 + (ROOM.n * 2 - 2) * 2 + 24, top = (small ? (document.body.classList.contains('keys') ? 6 : 58) : 66) * dpr, low = (cap ? cap + (small ? 34 : 40) : 4) * dpr;
+    cam.rs = Math.max(1, Math.floor(Math.min((cw - 12 * dpr) / rw, (ch - top - low) / (rh * (document.body.classList.contains('keys') ? .92 : 1)))));
+    cam.rx = Math.round((cw - rw * cam.rs) / 2); cam.ry = Math.round(top + (ch - top - low - rh * cam.rs) / 2) - HEADROOM * cam.rs;
+  }
 }
 const px = (x, y, w, h) => ctx.fillRect(cam.ox + x * cam.s, cam.oy + y * cam.s, w * cam.s, h * cam.s);
 
+let skyFill = {};
 function draw(t) {
   layout();
   if (!art) return;
   const W = WORLDS[model.world], p = W.pal, s = cam.s, cw = cam.cw, ch = cam.ch, time = calm ? 0 : t / 1000;
   ctx.imageSmoothingEnabled = false;
-  const g = ctx.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, W.sky[0]); g.addColorStop(1, W.sky[1]);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+  if (skyFill.k !== W.sky[0] + ch) { const g = ctx.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, W.sky[0]); g.addColorStop(1, W.sky[1]); skyFill = { k: W.sky[0] + ch, g }; }
+  ctx.fillStyle = skyFill.g; ctx.fillRect(0, 0, cw, ch);
   const dot = Math.max(2, Math.round(s * .75));
 
   if (W.night) for (const st of stars) {
@@ -639,6 +1171,13 @@ function draw(t) {
     }
   }
 
+  // inside: the room, with the weather kept outside it
+  if (inside) {
+    if (glide && glide.kind === 'in' && t - glide.t0 < 260) zoomCastle(t, glide, (t - glide.t0) / 260, s);
+    drawWeather(t, W, cam.rs, cw, ch); if (snowing() || inside.R.sky.has('snow')) drawSnow(W, time, dot, cw, ch);
+    drawRoom(t, W, cam.rs, cw, ch); return;
+  }
+  if (glide && glide.kind === 'out') { const k = (t - glide.t0) / glide.ms; if (k >= 1) glide = null; else { zoomCastle(t, glide, 1 - k, s); if (snowing()) drawSnow(W, time, dot, cw, ch); return; } } else glide = null;
   // ground shadow under the diorama
   ctx.save(); const skyS = model.style === 'sky'; ctx.globalAlpha = W.night ? (skyS ? .28 : .4) : (skyS ? .1 : .14); ctx.fillStyle = W.night ? '#000' : '#5a6a78';
   ctx.beginPath(); ctx.ellipse(cam.ox + art.W * s / 2, cam.oy + art.H * s - (skyS ? 0 : 14 * s), art.W * s * (skyS ? .26 : .4), art.W * s * (skyS ? .03 : .06), 0, 0, 6.29); ctx.fill(); ctx.restore();
@@ -658,6 +1197,7 @@ function draw(t) {
   } else ctx.drawImage(art.canvas, cam.ox, cam.oy + bob * s, art.W * s, art.H * s);
   if (fade) { const k = 1 - (t - fade.t0) / 400; if (k > 0 && fade.W === art.W && fade.H === art.H) { ctx.globalAlpha = k; ctx.drawImage(fade.canvas, cam.ox, cam.oy + bob * s, art.W * s, art.H * s); ctx.globalAlpha = 1; } else fade = null; }
   const oyb = cam.oy; cam.oy += bob * s;
+  if (!rise) drawFolk(t, s);
 
   // window light: soft halos at night, a bloom when a sentence lands, a ring on hover
   for (const [w, L] of art.lights) {
@@ -666,7 +1206,7 @@ function draw(t) {
     if (bl && k <= 0) blooms.delete(w);
     if (W.night) { ctx.fillStyle = p.lit; ctx.globalAlpha = .12 + .06 * Math.sin(time * 2.3 + w * 1.7) + k * .5; px(L.x - 2, L.y - 2, 4, 5); ctx.globalAlpha = .08 + k * .3; px(L.x - 4, L.y - 3, 8, 7); }
     else if (k > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = k * .8; px(L.x - 2, L.y - 2, 4, 5); }
-    if (w === hoverW) { ctx.globalAlpha = .9; ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent'); px(L.x - 3, L.y - 4, 6, 1); px(L.x - 3, L.y + 3, 6, 1); px(L.x - 3, L.y - 3, 1, 6); px(L.x + 2, L.y - 3, 1, 6); }
+    if (w === hoverW) { ctx.globalAlpha = .9; ctx.fillStyle = p.lit; px(L.x - 3, L.y - 4, 6, 1); px(L.x - 3, L.y + 3, 6, 1); px(L.x - 3, L.y - 3, 1, 6); px(L.x + 2, L.y - 3, 1, 6); }
     ctx.globalAlpha = 1;
   }
   if (W.night) for (const L of art.lamps) {
@@ -715,23 +1255,189 @@ function draw(t) {
   for (const b of bursts) { const a = (t - b.t0) / 500, r = Math.round(1 + a * 4); ctx.globalAlpha = 1 - a; ctx.fillStyle = p.lit; px(b.x - r, b.y, 1, 1); px(b.x + r, b.y, 1, 1); px(b.x, b.y - r, 1, 1); px(b.x, b.y + r, 1, 1); }
   ctx.globalAlpha = 1;
   cam.oy = oyb;
-  if (snowing()) {
+  if (snowing()) drawSnow(W, time, dot, cw, ch);
+}
+function zoomCastle(t, g, k, s) {   // the camera rushes to a window
+  const z = 1 + k * k * 2.4, x = cam.ox + g.at.x * s, y = cam.oy + g.at.y * s; ctx.globalAlpha = Math.max(0, 1 - k * k);
+  ctx.drawImage(art.canvas, x - g.at.x * s * z, y - g.at.y * s * z, art.W * s * z, art.H * s * z); ctx.globalAlpha = 1;
+}
+function drawSnow(W, time, dot, cw, ch) {
     ctx.fillStyle = '#ffffff';
     for (const f of flakes) {
       const y = ((f.y + time * .04 * f.v) % 1) * ch, x = ((f.x + Math.sin(time * .5 + f.d) * .01) % 1) * cw;
       ctx.globalAlpha = W.night ? .55 : .9; ctx.fillRect(Math.round(x / dot) * dot, Math.round(y / dot) * dot, dot * (f.v > .8 ? 2 : 1), dot * (f.v > .8 ? 2 : 1));
     }
     ctx.globalAlpha = 1;
-  }
 }
 
 function loop(t) {
   if (document.hidden) { rafOn = false; return; }
-  if (t - last > 30) { last = t; draw(t); }
+  // smooth while something moves, calm the rest of the time, and slower still when you are in another app
+  const lively = fade || rise || glide || sparks.length || bursts.length || drag || t < livelyTill || (inside && (inside.flash || inside.hop || [...inside.land.values()].some(a => t - a < 400)));
+  if (t - last > (lively ? 14 : 30)) { last = t; draw(t); }
+  if (!lively) { restT = setTimeout(() => requestAnimationFrame(loop), (document.hasFocus() ? 1000 : 3000) / CONFIG.restFps - 8); return; }   // sleep between drawings
   requestAnimationFrame(loop);
 }
-function kick() { if (calm) { requestAnimationFrame(t => draw(t)); return; } if (!rafOn) { rafOn = true; requestAnimationFrame(loop); } }
+let livelyTill = 0, restT = 0;
+function kick() { livelyTill = performance.now() + 260; if (restT) { clearTimeout(restT); restT = 0; rafOn = false; } if (calm) { requestAnimationFrame(t => draw(t)); return; } if (!rafOn) { rafOn = true; requestAnimationFrame(loop); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
+
+/* ─────────── going inside ─────────── */
+let inside = null;      // { i, R, t0, land: when each thing arrives, hop } while you are in a room
+let glide = null;       // the short trip between castle and room, or from one room to the next
+let roomBeat = 0, roomPainted = '';
+const outsideBits = Array.from({ length: 90 }, () => ({ x: R(), y: R(), v: .7 + R() * .6 }));
+
+function plan(i, typing) {
+  const st = model.stats, r = st.rooms[i], pal = WORLDS[model.world].pal, info = readCast(page().text, st.rooms), ta = $('text');
+  const caret = typing && document.activeElement === ta ? ta.selectionStart - r.start : null;
+  const P = furnish({ ...r, i }, info, { seed: seedOf(page().id), style: page().style, banner: pal.banner, stone: pal.stone, trim: pal.trim, skip: caret });
+  P.sig += [model.world, page().id].join(); return P;
+}
+function enter(i, from) {
+  const st = model.stats; if (!st.rooms.length) return;
+  i = Math.max(0, Math.min(st.rooms.length - 1, i));
+  const was = inside, now = performance.now();
+  if (was && was.i === i && from !== 'again') return;
+  peek(-1); rise = null; sparks = [];
+  inside = { i, R: plan(i), t0: now, land: new Map(), hop: null };
+  const wait = was ? 180 : 430;
+  inside.R.objs.forEach((ob, k) => inside.land.set(ob.key, calm ? -1e9 : now + wait + k * CONFIG.arriveMs));
+  if (calm) glide = null;
+  else if (was) glide = { kind: 'next', dir: i > was.i ? 1 : -1, t0: now, ms: 300, old: was.R.cv };
+  else glide = { kind: 'in', t0: now, ms: 520, at: windowSpot(st.rooms[i].w) };
+  roomPainted = ''; document.body.classList.add('inside');
+  caption(); ui(); if (from !== 'text') showInText(i); layout(); kick();
+}
+function leave() {
+  if (!inside) return;
+  const w = model.stats.rooms[inside.i] ? model.stats.rooms[inside.i].w : -1;
+  glide = calm ? null : { kind: 'out', t0: performance.now(), ms: 420, at: windowSpot(w), old: inside.R.cv };
+  if (w >= 0) blooms.set(w, performance.now() + 300);
+  inside = null; document.body.classList.remove('inside', 'reading'); $('line').textContent = ''; ui(); layout(); kick();
+}
+const windowSpot = w => { const L = art && art.lights.get(w); return L ? { x: L.x, y: L.y } : { x: art.W / 2, y: art.H * .55 }; };
+const step = d => { if (inside) { const n = inside.i + d; if (n >= 0 && n < model.stats.rooms.length) enter(n); } };
+
+// the text changed, or the caret moved, while you are in a room
+function followText(typing) {
+  if (!inside) return;
+  const st = model.stats, ta = $('text');
+  if (!st.rooms.length) return leave();
+  let i = Math.min(inside.i, st.rooms.length - 1);
+  if (document.activeElement === ta) { const c = ta.selectionStart; i = 0; st.rooms.forEach((r, k) => { if (r.start <= c) i = k; }); }
+  if (i !== inside.i) return enter(i, 'text');
+  const R0 = inside.R, P = plan(i, typing), now = performance.now();
+  P.cv = R0.cv; if (P.sig === R0.sig) { P.shell = R0.shell; P.shellKey = R0.shellKey; }
+  let k = 0; for (const ob of P.objs) if (!inside.land.has(ob.key)) inside.land.set(ob.key, calm ? -1e9 : now + 60 * k++);
+  for (const key of [...inside.land.keys()]) if (!P.objs.some(o => o.key === key)) inside.land.delete(key);
+  if (P.done && !R0.done) inside.flash = now;
+  inside.R = P; roomPainted = ''; caption(); ui(); kick();
+}
+
+// the sentence under the room; the coloured words are the ones that brought something in
+function caption() {
+  const el = $('line'), r = model.stats.rooms[inside.i], R = inside.R; el.textContent = '';
+  let at = 0;
+  for (const [a, b, key] of R.words) {
+    if (a < at) continue;
+    el.append(r.s.slice(at, a)); const m = document.createElement('mark'); m.textContent = r.s.slice(a, b); m.dataset.k = key; el.append(m); at = b;
+  }
+  el.append(r.s.slice(at));
+  el.classList.toggle('long', r.s.length > 190); el.classList.toggle('draft', !r.done);
+  $('prev').disabled = inside.i === 0; $('next').disabled = inside.i === model.stats.rooms.length - 1;
+}
+function hop(key) { if (!inside || calm) return; inside.hop = { key, t0: performance.now() }; const m = [...document.querySelectorAll('#line mark')].filter(x => x.dataset.k === key); m.forEach(x => { x.classList.remove('hop'); void x.offsetWidth; x.classList.add('hop'); }); kick(); }
+$('line').addEventListener('click', e => { const m = e.target.closest('mark'); if (m && !/view|door/.test(m.dataset.k)) return hop(m.dataset.k); if (!getSelection().toString()) writeHere(); });
+$('prev').addEventListener('click', () => step(-1));
+$('next').addEventListener('click', () => step(1));
+$('door').addEventListener('click', () => { if (inside) return leave(); const ta = $('text'), c = ta.selectionStart; let i = 0; model.stats.rooms.forEach((r, k) => { if (r.start <= c) i = k; }); enter(c >= ta.value.length ? model.stats.rooms.findIndex(r => r.w >= 0) : i); });
+function writeHere() { const r = model.stats.rooms[inside.i], ta = $('text'); document.body.classList.add('writing'); if (document.body.classList.contains('focus')) $('focus').click(); ta.focus(); ta.setSelectionRange(r.end, r.end); scrollToChar(r.start); }
+
+/* drawing the room you are in */
+function lift(ob, t) {                              // how high off the floor a thing is right now
+  const t0 = inside.land.get(ob.key), k = (t - t0) / 340;
+  if (k < 0) return null;
+  if (k < 1) { const e = k < .7 ? 1 - (k / .7) ** 2 : Math.sin((k - .7) / .3 * Math.PI) * .12; return Math.round(e * 12); }
+  const h = inside.hop; if (h && h.key === ob.key) { const q = (t - h.t0) / 420; if (q < 1) return Math.round(Math.abs(Math.sin(q * Math.PI * 2)) * (q < .5 ? 3 : 1)); inside.hop = null; }
+  return 0;
+}
+function drawRoom(t, W, s, cw, ch) {
+  const R = inside.R, beat = calm ? 0 : Math.floor(t / 420), night = W.night;
+  const moving = R.objs.map(ob => lift(ob, t)), sig = beat + '|' + moving.join() + '|' + R.sig + R.objs.length;
+  if (sig !== roomPainted || !R.art) { roomPainted = sig; paintRoom(R, beat, night, (ob, i) => moving[i]); }
+  const a = R.art, x = cam.rx, y = cam.ry; let dx = 0, cut = 0;
+  if (glide && glide.kind === 'next') {
+    const k = Math.min(1, (t - glide.t0) / glide.ms), e = 1 - (1 - k) ** 3; dx = Math.round((1 - e) * cw * glide.dir / s) * s;
+    if (glide.old) ctx.drawImage(glide.old, x + dx - cw * glide.dir, y, a.W * s, a.H * s);
+    if (k >= 1) glide = null;
+  } else if (glide && glide.kind === 'in') { const k = Math.min(1, (t - glide.t0 - 140) / (glide.ms - 140)); cut = k <= 0 ? a.H : Math.round(a.H * (1 - k) ** 2 / 4) * 4; if (k >= 1) glide = null; }
+  view(R, a, x + dx, y, s, W, t, cut);
+  if (a.H - cut > 0) ctx.drawImage(a.canvas, 0, cut, a.W, a.H - cut, x + dx, y + cut * s, a.W * s, (a.H - cut) * s);
+  // the lamps coming on
+  if (inside.flash) { const k = (t - inside.flash) / 700; if (k < 1) { ctx.globalAlpha = (1 - k) * .28; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(a.canvas, x, y, a.W * s, a.H * s); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; } else inside.flash = 0; }
+}
+// what you can see out of the window, drawn behind the glass
+function view(R, a, x, y, s, W, t, cut) {
+  const [x0, y0, x1, y1] = a.glass; if (x1 < 0 || y0 < cut) return;
+  const w = x1 - x0, h = y1 - y0, r = (px0, py, pw, ph, c) => { ctx.fillStyle = c; ctx.fillRect(x + (x0 + px0) * s, y + (y0 + py) * s, pw * s, ph * s); }, night = W.night, time = calm ? 0 : t / 1000, wet = R.sky.has('rain');
+  ctx.save(); ctx.beginPath(); ctx.rect(x + x0 * s, y + y0 * s, w * s, h * s); ctx.clip();
+  r(0, 0, w, h, night ? (R.sky.has('sun') ? '#a8587a' : wet ? '#232238' : '#262046') : wet ? '#9fb2c2' : R.sky.has('sun') ? '#ffd9a0' : '#a9d0e6');
+  if (night && R.sky.has('sun')) r(0, h * .55, w, h * .45, '#e08a5c');
+  if (R.sky.has('moon') || (night && !R.sky.has('sun') && !wet)) { r(w - 17, 14, 8, 8, '#f6ecd0'); r(w - 18, 15, 10, 6, '#f6ecd0'); r(w - 15, 15, 2, 2, '#d9cdb4'); r(w - 12, 18, 2, 2, '#d9cdb4'); }
+  if (R.sky.has('sun')) { r(8, 18, 8, 8, '#fff0b8'); r(7, 19, 10, 6, '#fff0b8'); }
+  if (night && !wet) for (let i = 0; i < 9; i++) r((i * 13 + 5) % w, (i * 17 + 3) % h, 1, 1, i % 3 ? '#cfc6f0' : '#fff4d6');
+  if (R.sky.has('hills')) for (let i = 0; i < w; i++) { const p = Math.abs((i * 1.0) % 18 - 9), q = Math.abs((i + 7) % 13 - 6); r(i, h * .52 + 12 - p - i * .1, 1, h, night ? '#3d3866' : '#8fa8b8'); r(i, h * .62 + 8 - q, 1, h, night ? '#2f2b52' : '#6f9a8a'); }
+  if (R.sky.has('sea')) { r(0, h * .56, w, h, night ? '#2f3a72' : '#5ea3c4'); for (let i = 0; i < 9; i++) r((i * 11 + Math.floor(time * 2) * (i % 2 ? 1 : -1) + 88) % w, h * .6 + (i * 5) % (h * .36), 4, 1, night ? '#7d8bd0' : '#d8f0f8'); }
+  ctx.restore();
+}
+// weather around the room: the rain and snow stay outside
+function drawWeather(t, W, s, cw, ch) {
+  const R = inside.R, time = calm ? 0 : t / 1000;
+  if (R.sky.has('rain')) { ctx.fillStyle = W.night ? '#8f9bd6' : '#6d8ea6'; ctx.globalAlpha = .55; const u = Math.max(1, Math.round(s / 2)); for (const f of outsideBits) { const y = ((f.y + time * .9 * f.v) % 1) * (ch + 40) - 20, x = ((f.x + 1 - time * .06) % 1) * cw; ctx.fillRect(Math.round(x / u) * u, Math.round(y / u) * u, u, u * 7); } ctx.globalAlpha = 1; }
+}
+
+/* ─────────── the people and animals of your writing walk around outside ─────────── */
+let folkOut = [], ground = null, folkLast = 0;
+function gatherFolk() {
+  const st = model.stats; if (!CONFIG.maxWalkers || !st.rooms.length) { folkOut = []; return; }
+  const info = readCast(page().text, st.rooms), S = seedOf(page().id);
+  if (!ground || ground.art !== art) {              // where feet can go: open ground, the path, the dock and the bridge, wherever you can see them
+    const solid = new Set(), K = (x, y, z) => ((x + 128) * 256 + (y + 128)) * 256 + (z + 128); for (const v of model.voxels) solid.add(K(v.x, v.y, v.z));
+    const inView = v => { const [rx, rz] = rot(v.x, v.z), o = ((rx + rz) * 2 - (v.y + 1) * 4 + art.OY + 2) * art.W + (rx - rz) * 4 + art.OX, id = art.ids[o]; return id && model.voxels[id - 1] === v; };
+    const cells = new Map(); for (const v of model.voxels) if ((v.y === 0 || v.y === 1) && v.kind !== 2 && v.kind !== 3 && !solid.has(K(v.x, v.y + 1, v.z)) && !solid.has(K(v.x, v.y + 2, v.z)) && !solid.has(K(v.x, v.y + 3, v.z)) && inView(v)) cells.set(v.x + ',' + v.z, v);
+    const near = v => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => cells.get((v.x + a) + ',' + (v.z + b))).filter(n => n && Math.abs(n.y - v.y) <= 1);
+    const start = cells.get('0,20') || cells.get('0,18') || [...cells.values()][0], seen = new Set(), q = start ? [start] : []; if (start) seen.add(start);
+    while (q.length) for (const n of near(q.pop())) if (!seen.has(n)) { seen.add(n); q.push(n); }
+    const moved = !ground || ground.vs !== model.voxels || ground.turn !== db.turn; ground = { art, vs: model.voxels, turn: db.turn, cells: [...seen], near }; if (moved) folkOut = [];
+  }
+  const who = [...info.cast.values()].sort((a, b) => b.n - a.n), pick = [...who.filter(c => c.kind === 'person').slice(0, Math.ceil(CONFIG.maxWalkers * .6)), ...who.filter(c => c.kind !== 'person' && c.kind !== 'bird').slice(0, Math.floor(CONFIG.maxWalkers * .4))];
+  const old = new Map(folkOut.map(f => [f.c.id, f]));
+  folkOut = ground.cells.length ? pick.map(c => { const o = old.get(c.id); if (o) { o.c = c; return o; } const r = rng(c.seed + S), at = ground.cells[Math.floor(r() * ground.cells.length)]; return { c, r, at, to: at, k: 1, wait: r() * 3, dir: 1, spr: sprite(c) }; }) : [];
+}
+function sprite(c) {                                // a tiny picture, one letter per pixel
+  const r = rng(c.seed * 7 + 3), pick = a => a[Math.floor(r() * a.length)];
+  if (c.kind === 'person') { const robe = c.id === 'me' ? ME.robe : pick(ROBES), skin = c.id === 'me' ? ME.skin : pick(SKINS), hair = c.id === 'me' ? ME.hair : pick(HAIR); return { w: 5, rows: [' HHH ', 'HHHHH', 'HSSSS', 'HSESE', ' SSS ', 'RRRRR', 'RRRRR', 'RRRRR', 'RRRRR', ' D D '], step: 'D   D', c: { H: hair, S: skin, R: robe, D: '#3a2c2a', E: '#2b2030' } }; }
+  const f = c.kind === 'cat' ? (HOUSE_CATS[c.id] || c.coat || ['grey', 'ginger', 'black', 'cream'][c.seed % 4]) : c.kind, P = { grey: ['#8d8a99', '#75727f'], ginger: ['#d98c4a', '#b96a34'], black: ['#3a3644', '#2b2733'], cream: ['#e6d5b8', '#cdb995'], white: [C.white, '#dcd6c8'], calico: [C.white, '#d98c4a'], whitecap: [C.white, '#6a5b52'], spots: ['#cfa468', '#4d3a2e'], rosettes: ['#c8843f', '#5a3a24'], dog: ['#a8764c', '#6b4530'], fox: ['#d0703a', C.white], rabbit: [C.cream, C.pink] }[f] || ['#8d8a99', '#75727f'];
+  return c.kind === 'rabbit' ? { w: 5, rows: ['   B ', '   A ', ' AAAA', 'AAAA ', 'A  A '], step: 'A A  ', c: { A: P[0], B: P[1] } } : { w: 7, rows: ['A   B B', 'A   BAB', 'ABABAAA', ' AAAAA ', ' A   A '], step: '  A A  ', c: { A: P[0], B: P[1] } };
+}
+function drawFolk(t, s) {
+  if (!folkOut.length) return;
+  const dt = Math.min(.2, (t - folkLast) / 1000 || 0); folkLast = t;
+  const spot = v => { const [rx, rz] = rot(v.x, v.z); return { x: (rx - rz) * 4 + art.OX, y: (rx + rz) * 2 - (v.y + 1) * 4 + 2 + art.OY, d: rx + rz + v.y }; };
+  for (const f of folkOut) {
+    if (!calm) {
+      if (f.k < 1) f.k = Math.min(1, f.k + dt * (f.c.kind === 'person' ? 1.6 : 2.6));
+      else if (f.wait > 0) f.wait -= dt;
+      else { const n = ground.near(f.to), ahead = n.find(c => c.x - f.to.x === f.to.x - f.at.x && c.z - f.to.z === f.to.z - f.at.z); if (n.length) { const go = ahead && f.r() < .82 ? ahead : n[Math.floor(f.r() * n.length)]; f.at = f.to; f.to = go; f.k = 0; } if (f.r() < .08) f.wait = 1 + f.r() * (f.c.kind === 'cat' ? 9 : 4); }
+    }
+    const a = spot(f.at), b = spot(f.to), x = a.x + (b.x - a.x) * f.k, y = a.y + (b.y - a.y) * f.k, d = Math.max(a.d, b.d) + 2, p = f.spr;
+    if (b.x !== a.x) f.dir = b.x > a.x ? 1 : -1;
+    const X = Math.round(x - p.w / 2), Y = Math.round(y) - p.rows.length + 1, walk = f.k < 1 && Math.floor(t / 160) % 2; f.sx = X + p.w / 2; f.sy = Y + p.rows.length / 2; f.seen = 0;
+    { const id = art.ids[(Y + p.rows.length) * art.W + X + 2], v = id && model.voxels[id - 1]; if (v && v.rx + v.rz + v.y <= d) { ctx.globalAlpha = .28; ctx.fillStyle = '#1a1526'; px(X, Y + p.rows.length - 1, p.w, 1); px(X + 1, Y + p.rows.length, p.w - 2, 1); ctx.globalAlpha = 1; } }
+    p.rows.forEach((row, j) => { if (walk && j === p.rows.length - 1) row = p.step; for (let i = 0; i < p.w; i++) { const ch = row[f.dir > 0 ? i : p.w - 1 - i]; if (ch === ' ') continue; const ax = X + i, ay = Y + j, id = art.ids[ay * art.W + ax], v = id && model.voxels[id - 1]; if (v && v.rx + v.rz + v.y > d) continue; f.seen++; ctx.fillStyle = p.c[ch]; px(ax, ay, 1, 1); } });
+  }
+}
 
 /* ─────────── wiring ─────────── */
 let prevLevel = -1, prevSentences = 0;
@@ -739,16 +1445,19 @@ function refresh(opts = {}) {
   if (opts.fade && art) fade = { canvas: art.canvas, W: art.W, H: art.H, t0: performance.now() };
   if (!opts.typing) rise = null;
   const before = model.stats, beforeGrow = model.grow, oldVox = model.voxels, oldArt = art;
-  build(); raster(); ui();
+  const what = build(); if (what !== 'same' || !opts.typing) raster(); ui();
   const st = model.stats;
   if (opts.typing && before) {
-    if (st.level > before.level) herald(STAGES[st.level]);
+    if (inside) {} else if (st.level > before.level) herald(STAGES[st.level]);
     else if (model.grow > beforeGrow) herald(cap(GROW_NAMES[model.plan[model.grow - 1][0]]));
-    if ((st.level > before.level || model.grow > beforeGrow) && oldArt && !calm) startRise(oldVox, oldArt);
+    if ((st.level > before.level || model.grow > beforeGrow) && oldArt && !calm && !inside) startRise(oldVox, oldArt);
     if (st.sentences.length > before.sentences.length) { const w = st.sentences.length - 1; blooms.set(w, performance.now()); }
   }
+  if (inside) followText(opts.typing);
+  clearTimeout(folkT); folkT = setTimeout(gatherFolk, opts.typing ? 900 : 0);
   kick();
 }
+let folkT;
 function startRise(oldVox, oldArt) {
   const K = v => ((v.x + 128) * 256 + (v.y + 128)) * 256 + (v.z + 128), had = new Set(oldVox.map(K));
   let top = 1e9, bot = -1e9, x0 = 1e9, x1 = -1e9;
@@ -777,16 +1486,18 @@ function ui() {
   document.querySelectorAll('#worlds [data-world]').forEach(b => { b.classList.toggle('on', b.dataset.world === db.world); b.setAttribute('aria-pressed', b.dataset.world === db.world); });
   $('snow').setAttribute('aria-checked', snowing());
   $('spin').setAttribute('aria-checked', !!db.spin);
+  if (inside) $('chapter').textContent = `Room ${inside.i + 1} of ${st.rooms.length}`;
+  $('door').classList.toggle('on', !!inside); $('door').title = inside ? 'Back outside' : 'Go inside'; $('door').setAttribute('aria-label', $('door').title); $('door').disabled = !st.rooms.length; $('door').style.opacity = st.rooms.length ? 1 : .35;
   document.title = `${pg.title.trim() || st.name} · Wordkeep`;
 }
 let heraldT;
 function herald(text) { const h = $('herald'); h.textContent = text; h.classList.remove('go'); void h.offsetWidth; h.classList.add('go'); }
 
-function loadPage() { rise = null; const pg = page(); $('text').value = pg.text; $('title').value = pg.title; cam.zoom = 0; cam.panX = cam.panY = 0; refresh(); }
+function loadPage() { if (inside) { inside = null; glide = null; document.body.classList.remove('inside'); } rise = null; shapeKey = ''; folkOut = []; const pg = page(); $('text').value = pg.text; $('title').value = pg.title; cam.zoom = 0; cam.panX = cam.panY = 0; refresh(); }
 
-let buildT;
+let buildT, typing = false;   // typing: letters have landed that the castle hasn't read yet
 $('text').addEventListener('input', e => {
-  const pg = page(), ta = e.target; pg.text = ta.value; pg.updated = Date.now(); saveSoon();
+  const pg = page(), ta = e.target; pg.text = ta.value; pg.updated = Date.now(); saveSoon(true);
   // the first writing of each day lights a new lantern
   if (e.inputType && e.inputType.startsWith('insert') && /[\p{L}\p{N}]/u.test(ta.value)) {
     const today = new Date().toLocaleDateString('en-CA');
@@ -795,12 +1506,12 @@ $('text').addEventListener('input', e => {
   }
   const i = ta.selectionStart, ch = ta.value[i - 1], prev = ta.value[i - 2];
   if (ch && /[\s.,!?;:…]/.test(ch) && prev && /[\p{L}\p{N}]/u.test(prev) && e.inputType && e.inputType.startsWith('insert')) spark();
-  clearTimeout(buildT); buildT = setTimeout(() => refresh({ typing: true }), 140);
+  clearTimeout(buildT); typing = true; buildT = setTimeout(() => { typing = false; refresh({ typing: true }); }, 140);
 });
-$('title').addEventListener('input', e => { page().title = e.target.value; page().updated = Date.now(); saveSoon(); ui(); });
+$('title').addEventListener('input', e => { page().title = e.target.value; page().updated = Date.now(); saveSoon(true); ui(); });
 
 function spark() {
-  if (calm || !art) return;
+  if (calm || !art || inside) return;
   layout();
   const st = model.stats, lights = [...art.lights.entries()];
   let target = lights.length ? lights[lights.length - 1][1] : null;
@@ -812,21 +1523,21 @@ function spark() {
   kick();
 }
 
-document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => { page().style = b.dataset.style; saveSoon(); cam.zoom = 0; cam.panX = cam.panY = 0; refresh(); }));
+document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => { page().style = b.dataset.style; page().updated = Date.now(); saveSoon(true); cam.zoom = 0; cam.panX = cam.panY = 0; refresh(); }));
 document.querySelectorAll('#worlds [data-world]').forEach(b => b.addEventListener('click', () => { db.world = b.dataset.world; saveSoon(); refresh({ fade: true }); }));
 $('snow').addEventListener('click', () => { db.snow = snowing() ? 'off' : 'on'; saveSoon(); ui(); raster(); kick(); });
 let spinT;
 function setSpin() { clearInterval(spinT); if (db.spin) spinT = setInterval(() => { if (!document.hidden) turn(); }, CONFIG.turnEvery); }
 $('spin').addEventListener('click', () => { db.spin = !db.spin; saveSoon(); setSpin(); ui(); });
-function turn() { rise = null; db.turn = (db.turn + 1) % 4; saveSoon(); if (art) fade = { canvas: art.canvas, W: art.W, H: art.H, t0: performance.now() }; raster(); kick(); }
+function turn() { if (inside) return; rise = null; db.turn = (db.turn + 1) % 4; saveSoon(); if (art) fade = { canvas: art.canvas, W: art.W, H: art.H, t0: performance.now() }; raster(); kick(); }
 $('turn').addEventListener('click', turn);
 const zoom = d => { cam.zoom += d; layout(); if (cam.s === 1 && d < 0) cam.zoom -= d; kick(); };
 $('zin').addEventListener('click', () => zoom(1));
 $('zout').addEventListener('click', () => zoom(-1));
 $('fit').addEventListener('click', () => { cam.zoom = 0; cam.panX = cam.panY = 0; kick(); });
 $('focus').addEventListener('click', () => { const on = document.body.classList.toggle('focus'); $('focus').classList.toggle('on', on); setTimeout(kick, 30); });
-let wheelAcc = 0;
-canvas.addEventListener('wheel', e => { e.preventDefault(); wheelAcc += e.deltaY; if (Math.abs(wheelAcc) > 60) { zoom(wheelAcc < 0 ? 1 : -1); wheelAcc = 0; } }, { passive: false });
+let wheelAcc = 0, wheelRest = 0;
+canvas.addEventListener('wheel', e => { e.preventDefault(); const now = performance.now(); wheelAcc += e.deltaY; if (inside) { if (e.deltaY > 0 && wheelAcc > 160) { leave(); wheelAcc = 0; wheelRest = now + 600; } else if (e.deltaY < 0) wheelAcc = 0; return; } if (now < wheelRest) { wheelAcc = 0; return; } if (Math.abs(wheelAcc) > 60) { zoom(wheelAcc < 0 ? 1 : -1); wheelAcc = 0; } }, { passive: false });
 
 // pan, and peek into windows
 let drag = null;
@@ -851,33 +1562,75 @@ function peek(w, e) {
   if (y + 120 > r.height) y = e.clientY - r.top - 130;
   el.style.left = Math.max(12, x) + 'px'; el.style.top = Math.max(12, y) + 'px'; el.classList.add('show');
 }
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; });
+const fingers = new Map(); let pinch = null;
+const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+canvas.addEventListener('pointerdown', e => {
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (fingers.size === 2) { pinch = { d: spread(), s: cam.s, z: cam.zoom }; if (drag) drag.moved = true; return; }
+  drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
+});
 canvas.addEventListener('pointermove', e => {
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && fingers.size === 2) {                 // two fingers zoom the castle, or pinch you out of a room
+    const k = spread() / pinch.d;
+    if (inside) { if (k < .72) { pinch = null; leave(); } return; }
+    const z = pinch.z + Math.round(pinch.s * k) - pinch.s; if (z !== cam.zoom && pinch.s + z - pinch.z >= 1) { cam.zoom = z; kick(); } return;
+  }
   if (drag) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 5) { drag.moved = true; canvas.classList.add('drag'); peek(-1); }
-    if (drag.moved) { cam.panX += dx; cam.panY += dy; kick(); }
+    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 5) { drag.moved = true; if (!inside) canvas.classList.add('drag'); peek(-1); }
+    if (drag.moved && !inside && !pinch) { cam.panX += dx; cam.panY += dy; kick(); }
     drag.x = e.clientX; drag.y = e.clientY; return;
   }
-  if (e.pointerType === 'mouse') peek(pick(e), e);
+  if (e.pointerType === 'mouse') { if (inside) canvas.classList.toggle('peeking', !!roomHit(e)); else peek(pick(e), e); }
 });
 canvas.addEventListener('pointerleave', () => { if (!drag) peek(-1); });
+canvas.addEventListener('pointercancel', e => { fingers.delete(e.pointerId); pinch = null; drag = null; canvas.classList.remove('drag'); });
 canvas.addEventListener('pointerup', e => {
-  const tapped = drag && !drag.moved; drag = null; canvas.classList.remove('drag');
-  if (!tapped) return;
-  const w = pick(e);
+  fingers.delete(e.pointerId); const wasPinch = pinch; if (fingers.size < 2) pinch = null;
+  const d = drag; if (!fingers.size) drag = null; canvas.classList.remove('drag');
+  if (!d || wasPinch || fingers.size) return;
+  if (inside) {
+    const dx = e.clientX - d.sx; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(e.clientY - d.sy)) return step(dx < 0 ? 1 : -1);   // swipe to the next room
+    if (d.moved) return;
+    const h = roomHit(e); if (h === 'glass') leave(); else if (h === 'door') step(1); else if (h) hop(h); return;
+  }
+  if (d.moved) return;
+  const f = walkerAt(e), w = pick(e);
+  if (f) { const i = castCache.per ? castCache.per.findIndex(p => p.some(x => x.c.id === f.c.id)) : -1; if (i >= 0) return enter(i); }
   if (w < 0) { peek(-1); return; }
-  if (e.pointerType !== 'mouse' && hoverW !== w) { peek(w, e); return; }   // touch: first tap peeks, second jumps
-  jump(w);
+  enter(model.stats.rooms.findIndex(r => r.w === w));
 });
-function jump(w) {
-  const s = model.stats.sentences[w], ta = $('text');
-  peek(-1);
-  if (document.body.classList.contains('focus')) $('focus').click();
-  ta.focus(); ta.setSelectionRange(s.start, s.start); ta.blur(); ta.focus(); ta.setSelectionRange(s.start, s.end);
-  const lh = parseFloat(getComputedStyle(ta).lineHeight) || 28, chars = Math.max(20, Math.floor(ta.clientWidth / 9.1));
-  const lines = ta.value.slice(0, s.start).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / chars)), 0) - 1;
-  ta.scrollTop = Math.max(0, lines * lh - ta.clientHeight / 3);
+const artPoint = (e, ox, oy, s) => { const r = canvas.getBoundingClientRect(); return [Math.floor(((e.clientX - r.left) * cam.dpr - ox) / s), Math.floor(((e.clientY - r.top) * cam.dpr - oy) / s)]; };
+function walkerAt(e) { const [x, y] = artPoint(e, cam.ox, cam.oy, cam.s); return folkOut.find(f => f.seen > 4 && Math.abs(f.sx - x) < 5 && Math.abs(f.sy - y) < 6); }
+function roomHit(e) {
+  const a = inside && inside.R.art; if (!a) return null; const [x, y] = artPoint(e, cam.rx, cam.ry, cam.rs); if (x < 0 || y < 0 || x >= a.W || y >= a.H) return null;
+  const id = a.ids[y * a.W + x]; if (id === 60000) return 'glass'; if (id && id < 50000) return inside.R.objs[id - 1].key;
+  const X = x - a.OX, Y = y - a.OY; return id === 50000 && X >= -96 && X <= -64 && Y > X * -.5 - 46 && Y < X * -.5 + 4 ? 'door' : null;
+}
+// show a sentence in the writing: select it, and scroll it into view
+function showInText(i) {
+  const r = model.stats.rooms[i], ta = $('text'), stay = document.activeElement !== ta; if (!r) return;
+  ta.setSelectionRange(r.start, r.end); if (stay && document.activeElement === ta) ta.blur();
+  scrollToChar(r.start);
+}
+let ruler = null;
+function scrollToChar(at) {   // measure with a hidden copy of the page, so it lands right in long texts too
+  const ta = $('text'); if (!ta.clientWidth) return;
+  if (!ruler) { ruler = document.createElement('div'); ruler.setAttribute('aria-hidden', 'true'); ruler.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;white-space:pre-wrap;overflow-wrap:break-word'; document.body.append(ruler); }
+  const cs = getComputedStyle(ta); ruler.style.font = cs.font; ruler.style.lineHeight = cs.lineHeight; ruler.style.width = ta.clientWidth + 'px';
+  ruler.textContent = ta.value.slice(0, at) + '|'; ta.scrollTop = Math.max(0, ruler.offsetHeight - parseFloat(cs.lineHeight) - ta.clientHeight / 3); ruler.textContent = '';
+}
+let caretT;
+document.addEventListener('selectionchange', () => { if (!inside || typing || document.activeElement !== $('text')) return; clearTimeout(caretT); caretT = setTimeout(() => { if (inside && !typing && document.activeElement === $('text')) { const c = $('text').selectionStart, rs = model.stats.rooms; let i = 0; rs.forEach((r, k) => { if (r.start <= c) i = k; }); if (i !== inside.i) enter(i, 'text'); } }, 120); });
+
+// on a phone, writing gets the bigger half, and the page shrinks to fit above the keyboard
+$('text').addEventListener('focus', () => { document.body.classList.add('writing'); setTimeout(kick, 30); });
+$('text').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('text')) { document.body.classList.remove('writing'); if (inside) caption(); kick(); } }, 120));
+if (window.visualViewport) {
+  const fit = () => { const v = visualViewport, keys = v.scale < 1.05 && innerHeight - v.height > 120; document.body.classList.toggle('keys', keys); document.documentElement.style.setProperty('--vh', keys ? v.height + 'px' : '100dvh'); if (keys) scrollTo(0, 0); };
+  visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit);
 }
 
 // sheets
@@ -898,11 +1651,15 @@ function listKeeps() {
     li.append(open);
     if (db.pages.length > 1) {
       const del = document.createElement('button'); del.className = 'del'; del.textContent = '✕'; del.setAttribute('aria-label', 'Delete ' + n.textContent);
-      del.addEventListener('click', () => { if (!del.dataset.arm) { del.dataset.arm = 1; del.textContent = 'Delete?'; del.style.width = 'auto'; del.style.padding = '0 12px'; del.style.borderRadius = '999px'; del.style.color = 'var(--accent)'; return; } db.pages = db.pages.filter(p => p.id !== pg.id); if (db.current === pg.id) { db.current = db.pages[0].id; loadPage(); } persist(); listKeeps(); });
+      del.addEventListener('click', () => { if (!del.dataset.arm) { del.dataset.arm = 1; del.textContent = 'Delete?'; del.style.width = 'auto'; del.style.padding = '0 12px'; del.style.borderRadius = '999px'; del.style.color = 'var(--accent)'; return; } db.pages = db.pages.filter(p => p.id !== pg.id); gone.add(pg.id); if (db.current === pg.id) { db.current = db.pages[0].id; loadPage(); } dirty = true; persist(); listKeeps(); undoRow(pg, n.textContent); });
       li.append(del);
     }
     ul.append(li);
   });
+}
+function undoRow(pg, name) {
+  const li = document.createElement('li'), t = document.createElement('span'), b = document.createElement('button'); li.className = 'keep gone'; t.className = 'kn'; t.textContent = name + ' deleted'; b.className = 'pill'; b.textContent = 'Undo';
+  b.addEventListener('click', () => { gone.delete(pg.id); fresh.add(pg.id); db.pages.push(pg); dirty = true; persist(); listKeeps(); }); li.append(t, b); $('keepList').prepend(li); b.focus();
 }
 // a small picture of each keep's castle in the list
 const thumbs = new Map();
@@ -917,18 +1674,43 @@ function queueThumb(pg, cv, i) {
   if (thumbs.has(id)) return paint(thumbs.get(id));
   setTimeout(() => {
     if (!cv.isConnected) return;
-    const cur = db.current, keepModel = model, keepArt = art;
+    const cur = db.current, keepModel = model, keepArt = art, keepStack = stack;
     try { db.current = pg.id; build({ thumb: true }); raster(); thumbs.set(id, art.canvas); paint(art.canvas); }
-    finally { db.current = cur; model = keepModel; art = keepArt; }
+    finally { db.current = cur; model = keepModel; art = keepArt; stack = keepStack; }
   }, 60 + i * 50);
 }
-function addKeep(text) { const pg = mkPage(text, '', page().style); db.pages.push(pg); db.current = pg.id; persist(); loadPage(); closeSheets(); if (!text) $('text').focus(); }
+function addKeep(text) { const pg = mkPage(text, '', page().style); db.pages.push(pg); db.current = pg.id; dirty = true; fresh.add(pg.id); persist(); loadPage(); closeSheets(); if (!text) $('text').focus(); }
 $('newKeep').addEventListener('click', () => addKeep(''));
 $('sampleKeep').addEventListener('click', () => addKeep(SAMPLE));
 function download(blob, name) { const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 const slug = () => ($('castle').textContent || 'wordkeep').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'wordkeep';
 $('exportTxt').addEventListener('click', () => { const pg = page(); download(new Blob([(pg.title.trim() ? pg.title.trim() + '\n\n' : '') + pg.text], { type: 'text/plain;charset=utf-8' }), slug() + '.txt'); });
+// every keep in one file, and back again
+$('backup').addEventListener('click', () => { persist(); download(new Blob([JSON.stringify({ wordkeep: 3, pages: db.pages }, null, 1)], { type: 'application/json' }), 'wordkeep-all-keeps.json'); });
+$('restore').addEventListener('click', () => $('restoreFile').click());
+$('restoreFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let d = null; try { d = JSON.parse(await f.text()); } catch {}
+  const list = d && Array.isArray(d.pages) ? d.pages.filter(p => p && typeof p.text === 'string') : []; if (!list.length) { closeSheets(); return herald('No keeps in that file'); }
+  for (const p of list) {
+    const q = { ...mkPage(p.text, typeof p.title === 'string' ? p.title : '', STYLES[p.style] ? p.style : 'citadel'), days: Array.isArray(p.days) ? p.days.filter(x => typeof x === 'string') : [], updated: +p.updated || Date.now() }; if (typeof p.id === 'string' && p.id) q.id = p.id;
+    const mine = db.pages.find(x => x.id === q.id);
+    if (mine && mine.text === q.text) continue;
+    if (mine) q.id = uid();                       // changed since: keep both, never overwrite
+    gone.delete(q.id); fresh.add(q.id); db.pages.push(q);
+  }
+  dirty = true; persist(); listKeeps();
+});
+function roomPicture() {   // the room with its sentence underneath
+  const a = inside.R.art, r = model.stats.rooms[inside.i], W = WORLDS[model.world], k = 5, pad = 14 * k, up = HEADROOM * k, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = a.W * k + pad * 2;
+  const font = "30px 'Space Mono',monospace", lines = ['']; x.font = font; for (const w of r.s.replace(/\s+/g, ' ').split(' ')) { const t = lines[lines.length - 1]; if (t && x.measureText(t + ' ' + w).width > c.width - pad * 2) lines.push(w); else lines[lines.length - 1] = t ? t + ' ' + w : w; }
+  c.height = a.H * k - up + pad * 2 + lines.length * 48 + 30; const g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, W.sky[0]); g.addColorStop(1, W.sky[1]); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false;
+  const real = [ctx, cam.rs]; pen(x); view(inside.R, a, pad, pad - up, k, W, 0, 0); pen(real[0]); x.drawImage(a.canvas, pad, pad - up, a.W * k, a.H * k);
+  x.font = font; x.textAlign = 'center'; x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text'); lines.forEach((l, i) => x.fillText(l, c.width / 2, a.H * k - up + pad * 2 + 24 + i * 48));
+  c.toBlob(b => b && download(b, `${slug()}-room-${inside ? inside.i + 1 : 1}.png`), 'image/png');
+}
 $('exportPng').addEventListener('click', () => {
+  if (inside) return roomPicture();
   const k = 4, W = WORLDS[model.world], c = document.createElement('canvas'); c.width = (art.W + 24) * k; c.height = (art.H + 24) * k;
   const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   const g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, W.sky[0]); g.addColorStop(1, W.sky[1]); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
@@ -937,10 +1719,12 @@ $('exportPng').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (document.querySelector('.backdrop.open')) closeSheets(); else if (document.body.classList.contains('focus')) $('focus').click(); peek(-1); }
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); persist(); herald('Kept'); }
+  if (e.key === 'Escape') { if (document.querySelector('.backdrop.open')) closeSheets(); else if (inside) leave(); else if (document.body.classList.contains('focus')) $('focus').click(); peek(-1); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); dirty = true; persist(); herald('Kept'); }
+  if (inside && !/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName) && !document.querySelector('.backdrop.open')) { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); }
 });
 window.addEventListener('pagehide', persist);
+document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });   // iPads often skip pagehide
 new ResizeObserver(() => kick()).observe($('scene'));
 // the clock world drifts on its own: check every minute
 setInterval(() => { if (db.world === 'auto' && clockWorld() !== model.world) refresh({ fade: true }); }, 60000);
@@ -948,5 +1732,10 @@ setInterval(() => { if (db.world === 'auto' && clockWorld() !== model.world) ref
 setSpin();
 loadPage();
 </script>
+<!-- Space Mono (SIL Open Font License), packed in so the page needs no internet. Nothing to edit below this line. -->
+<style>
+@font-face{font-family:'Space Mono';font-weight:400;font-display:swap;src:url(data:font/woff2;base64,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) format('woff2')}
+@font-face{font-family:'Space Mono';font-weight:700;font-display:swap;src:url(data:font/woff2;base64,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) format('woff2')}
+</style>
 </body>
 </html>
