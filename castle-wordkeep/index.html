@@ -84,9 +84,9 @@ textarea::selection{background:var(--ring);color:var(--text)}
 .line{margin:0;min-height:3.2em;display:block;text-align:center;font-size:17px;line-height:1.6;cursor:text;text-wrap:balance;max-height:7.9em;overflow:auto;scrollbar-width:none;color:var(--text);text-shadow:0 0 10px var(--void),0 1px 0 var(--void)}
 .line.long{font-size:14px;max-height:8em}
 .line.draft::after{content:'';display:inline-block;width:.5em;height:1.1em;margin-left:.15em;vertical-align:-.2em;background:var(--accent);opacity:.6}
-.line mark{background:none;color:var(--accent);cursor:pointer;display:inline-block}
+.line mark{background:none;color:var(--accent);cursor:pointer}
 :root[data-world="moon"] .line mark,:root[data-world="lamp"] .line mark{color:#ffcf7a}
-.line mark.hop{animation:hop .42s var(--ease)}
+.line mark.hop{display:inline-block;animation:hop .42s var(--ease)}
 @keyframes hop{30%{transform:translateY(-5px)}60%{transform:none}78%{transform:translateY(-2px)}}
 .walk .round{width:44px;height:44px;background:color-mix(in srgb,var(--surface) 82%,transparent)}
 .walk .round:disabled{opacity:.3;cursor:default}
@@ -324,12 +324,12 @@ function merge() {
 }
 function persist() {
   if (!dirty) return;
-  clearTimeout(saveT); const swap = merge();
+  clearTimeout(saveT); saveT = 0; const swap = merge();
   try { localStorage.setItem(KEY, JSON.stringify(db)); dirty = false; fresh.clear(); db.pages.forEach(p => known.add(p.id)); $('dot').className = 'dot'; $('dot').title = 'Saved on this device'; }
   catch { if (!$('dot').classList.contains('bad')) herald('Not saved'); $('dot').className = 'dot bad'; $('dot').title = 'Could not save here. Use Text or All keeps to keep a copy.'; }
   if (swap) loadPage();
 }
-function saveSoon(edited) { dirty = true; if (edited) fresh.add(db.current); $('dot').classList.add('busy'); clearTimeout(saveT); saveT = setTimeout(persist, 400); }
+function saveSoon(edited) { dirty = true; if (edited) fresh.add(db.current); $('dot').classList.add('busy'); if (!saveT) saveT = setTimeout(persist, 300); }   // also saves in the middle of a long burst of typing
 window.addEventListener('storage', e => { if (e.key === KEY && e.newValue && merge()) loadPage(); });
 
 const clockWorld = () => { const h = new Date().getHours(); return h >= 6 && h < 10 ? 'dawn' : h >= 10 && h < 17 ? 'sun' : h >= 17 && h < 21 ? 'lamp' : 'moon'; };
@@ -1133,7 +1133,7 @@ function layout() {
   cam.dpr = dpr; cam.cw = cw; cam.ch = ch;
   if (inside) {   // a room sits above its sentence
     const cap = small && document.body.classList.contains('writing') ? 0 : $('line').parentElement.offsetHeight, rw = (ROOM.n + 2) * 8 + 8, rh = (ROOM.h + 3) * 4 + 8 + (ROOM.n * 2 - 2) * 2 + 24, top = (small ? (document.body.classList.contains('keys') ? 6 : 58) : 66) * dpr, low = (cap ? cap + (small ? 34 : 40) : 4) * dpr;
-    cam.rs = Math.max(1, Math.floor(Math.min((cw - 12 * dpr) / rw, (ch - top - low) / (rh * (document.body.classList.contains('keys') ? .92 : 1)))));
+    cam.rs = Math.max(1, Math.floor(Math.min((cw - 12 * dpr) / rw, (ch - top - low) / (rh * (document.body.classList.contains('keys') ? .92 : .95)))));
     cam.rx = Math.round((cw - rw * cam.rs) / 2); cam.ry = Math.round(top + (ch - top - low - rh * cam.rs) / 2) - HEADROOM * cam.rs;
   }
 }
@@ -1347,7 +1347,7 @@ function caption() {
   el.classList.toggle('long', r.s.length > 190); el.classList.toggle('draft', !r.done);
   $('prev').disabled = inside.i === 0; $('next').disabled = inside.i === model.stats.rooms.length - 1;
 }
-function hop(key) { if (!inside || calm) return; inside.hop = { key, t0: performance.now() }; const m = [...document.querySelectorAll('#line mark')].filter(x => x.dataset.k === key); m.forEach(x => { x.classList.remove('hop'); void x.offsetWidth; x.classList.add('hop'); }); kick(); }
+function hop(key) { if (!inside || calm) return; inside.hop = { key, t0: performance.now() }; const m = [...document.querySelectorAll('#line mark')].filter(x => x.dataset.k === key); m.forEach(x => { x.classList.remove('hop'); void x.offsetWidth; x.classList.add('hop'); x.onanimationend = () => x.classList.remove('hop'); }); kick(); }
 $('line').addEventListener('click', e => { const m = e.target.closest('mark'); if (m && !/view|door/.test(m.dataset.k)) return hop(m.dataset.k); if (!getSelection().toString()) writeHere(); });
 $('prev').addEventListener('click', () => step(-1));
 $('next').addEventListener('click', () => step(1));
