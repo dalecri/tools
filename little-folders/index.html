@@ -16,11 +16,11 @@
 
 /* ============ THINGS YOU CAN CHANGE: colours ============ */
 :root{
-  --steel:#2b52d6;          /* the cabinet's paint */
-  --steel-hi:#4a6eea;       /* its lit edges */
-  --steel-lo:#1e3da6;       /* its shaded edges */
-  --well:#12256b;           /* the dark inside the drawer */
-  --rail:#3a5fe0;
+  --drawer:#2a4fc6;         /* what shows for a blink while the cloth is drawn */
+  --hollow:rgba(8,16,58,.42); /* pressed-in places for buttons */
+  --round:999px;            /* how round the buttons are: 999px is fully round, 9px is a soft square */
+  --rim:rgba(190,208,255,.24); /* the lit top edge of the drawer */
+  --thread:#f2c230;         /* the stitches and the pull tab */
   --card:#fbfaf6;           /* white card: labels, menus, buttons */
   --card-2:#eceef3;
   --ink:#161b2e;            /* writing */
@@ -28,7 +28,7 @@
   --line:#d5d9e4;
   --pick:#2b52d6;           /* outline of what is selected */
   --danger:#c0341d;
-  --chrome:#cfd6e4; --chrome-lo:#8d99b5;
+  --clip:#8d99b5;
   --shadow:rgba(9,16,48,.34);
   /* the six folders: back, front, and the ink printed on them */
   --manila-back:#d6b06a; --manila-front:#edd29a; --manila-ink:#56400f;
@@ -49,9 +49,9 @@
 }
 /* night: same drawer, lamp off */
 :root[data-dark]{
-  --steel:#1b2c6e; --steel-hi:#33488f; --steel-lo:#121f52; --well:#080f30; --rail:#293d86;
+  --drawer:#1c2c70; --hollow:rgba(3,7,30,.5); --thread:#d9a92a;
   --card:#e9e8e3; --card-2:#d6d8e0; --line:#bcc1cf;
-  --chrome:#8f9ab4; --chrome-lo:#556080;
+  --clip:#66718f;
   --shadow:rgba(0,0,0,.55);
   --manila-back:#a08047; --manila-front:#c0a26a;
   --sage-back:#5d7f5b; --sage-front:#83a37c;
@@ -61,12 +61,15 @@
   --slate-back:#5e697d; --slate-front:#8a94a6;
   --paper:#efece3; --graph:#e4e9ee; --legal:#e4d27a;
 }
+/* the second drawer: walnut */
+:root[data-mat=wood]{--rim:rgba(255,196,128,.26);--drawer:#7b4c2c;--hollow:rgba(38,18,6,.46);--thread:#e9b45c}
+:root[data-mat=wood][data-dark]{--drawer:#432817;--hollow:rgba(14,6,1,.5)}
 /* ======================================================== */
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
-body{background:var(--steel);color:var(--ink);font:400 16px/1.4 var(--ui);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+body{background-color:var(--drawer);color:var(--ink);font:400 16px/1.4 var(--ui);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
 h1,h2,h3,h4,p,figure,fieldset{margin:0}
@@ -82,7 +85,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .c-slate{--b:var(--slate-back);--f:var(--slate-front);--k:var(--slate-ink)}
 
 /* ---------- The drawer ---------- */
-#home{position:fixed;inset:0;display:flex;flex-direction:column}
+#home{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--light),var(--mat) 0 0/var(--mat-size) var(--drawer)}
 #home.away{visibility:hidden}
 .well{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .well.riffling{cursor:grabbing}
@@ -95,7 +98,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .fold.glide{transition:transform .5s cubic-bezier(.25,.9,.3,1),opacity .3s}
 .fold.lift{z-index:3000!important;filter:drop-shadow(0 18px 18px var(--shadow))}
 .fb,.ff,.bk{position:absolute;left:0;right:0;border-radius:.45em}
-.fb,.bk{inset:0;background:var(--b) var(--grain);box-shadow:0 -1px 0 rgba(255,255,255,.35) inset,0 -.5em 1.2em -.4em var(--shadow)}
+.fb,.bk{inset:0;background:linear-gradient(rgba(255,255,255,.1),transparent 30%),var(--grain) var(--b);box-shadow:0 -1px 0 rgba(255,255,255,.35) inset,0 -.5em 1.2em -.4em var(--shadow)}
 .tab{position:absolute;bottom:calc(100% - .5em);left:var(--tl);width:var(--tw);height:2.5em;background:var(--b) var(--grain);border-radius:.6em .6em 0 0;padding:.42em .5em 0;box-shadow:0 1px 0 rgba(255,255,255,.4) inset}
 .tab span{display:block;background:var(--card);color:var(--ink);font:600 .98em/1.42 var(--tag);padding:0 .5em;border-radius:.16em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 1px rgba(0,0,0,.16);opacity:calc(1 - var(--gone,0))}
 .pk{position:absolute;inset:0 4%;overflow:visible}
@@ -107,7 +110,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .peek.legal{background:linear-gradient(var(--band) .8em,transparent .8em),repeating-linear-gradient(var(--legal) 0 .72em,var(--rule) .72em .8em)}
 .found{position:absolute;left:4%;right:4%;bottom:calc(80% + .1em);background:var(--paper);color:var(--paper-ink);font:500 1em/1.35 var(--ui);padding:.45em .8em .8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 5px var(--shadow);border-radius:2px 2px 0 0}
 .found mark{background:#ffd84a;color:inherit;padding:0 .1em}
-.ff{bottom:0;height:79%;background:var(--f) var(--grain);box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 -.2em .7em -.1em rgba(9,16,48,.3)}
+.ff{bottom:0;height:79%;background:linear-gradient(rgba(255,255,255,.16),transparent 34%,rgba(0,0,0,.1)),var(--grain) var(--f);box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 -.2em .7em -.1em rgba(9,16,48,.3)}
 .face{position:absolute;inset:9% 4.5% auto;display:flex;align-items:center;gap:1.1em;color:var(--k);opacity:min(1,calc(var(--up,1)*1.6))}
 .outer .face,.spread .face{opacity:1}
 .patches{display:flex;flex:none}
@@ -116,7 +119,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .face b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 2.15em/1.08 var(--tag);letter-spacing:-.01em;overflow-wrap:anywhere;padding-bottom:.06em}
 .face small{display:block;font:500 1.05em/1.3 var(--ui);opacity:.78;margin-top:.25em}
 .face div:last-child{min-width:0;padding-right:2.6em}
-.clip{position:absolute;right:2.2%;top:-1.6em;width:1.5em;height:4em;fill:none;stroke:var(--chrome-lo);stroke-width:2.4;filter:drop-shadow(1px 1px 0 rgba(255,255,255,.5));pointer-events:none}
+.clip{position:absolute;right:2.2%;top:-1.6em;width:1.5em;height:4em;fill:none;stroke:var(--clip);stroke-width:2.4;filter:drop-shadow(1px 1px 0 rgba(255,255,255,.5));pointer-events:none}
 .bk{opacity:0;pointer-events:none}
 .hit{position:absolute;inset:0;width:100%;border-radius:.5em}
 .dots{position:absolute;right:1%;top:37%;width:44px;height:44px;display:grid;place-items:center;color:var(--k);border-radius:50%;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -129,33 +132,49 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 @media (hover:hover){.dots:hover{background:rgba(255,255,255,.35)}.fold:has(.hit:hover) .tab span,.tab:hover span{background:#ffe88a}}
 .nothing{position:absolute;inset:auto 0 45%;text-align:center;color:#fff;font:600 22px/1.3 var(--tag);padding:0 24px;pointer-events:none}
 
+#well{isolation:isolate}
 /* the drawer's own front, which holds the controls */
-.plate{position:relative;z-index:5;flex:none;background:linear-gradient(var(--steel-hi),var(--steel) 7px);box-shadow:0 -10px 26px -4px var(--shadow),0 1px 0 rgba(255,255,255,.4) inset;padding:16px max(18px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:1fr minmax(0,360px) 1fr;align-items:center;gap:12px 18px}
-.holder{grid-column:2;position:relative;background:linear-gradient(var(--chrome),var(--chrome-lo));padding:6px 30px;border-radius:5px;box-shadow:0 2px 5px var(--shadow),0 1px 0 rgba(255,255,255,.7) inset}
-.holder::before,.holder::after{content:"";position:absolute;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:linear-gradient(40deg,transparent 43%,#4d587a 43% 57%,transparent 57%),#e9edf5;box-shadow:0 1px 1px rgba(0,0,0,.4)}
-.holder::before{left:10px}.holder::after{right:10px}
-.slip{height:46px;background:var(--card);border-radius:2px;box-shadow:0 1px 3px rgba(9,16,48,.4) inset;display:flex;align-items:center;padding:0 12px;gap:8px;width:100%}
-.slip h1{flex:1;min-width:0;font:600 25px/1 var(--tag);letter-spacing:-.01em;white-space:nowrap;text-align:left}
-.slip input{flex:1;min-width:0;width:0;border:0;background:none;font:600 20px/1.2 var(--tag);height:100%;-webkit-appearance:none;appearance:none}
+.plate{position:relative;z-index:5;flex:none;width:100%;margin:0 auto;color:#fffdf4;padding:34px max(20px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:1fr minmax(0,370px) 1fr;align-items:center;gap:12px 18px}
+@media (min-width:1261px){.plate{max-width:1120px}}
+/* cloth or wood, with a lit top edge you can see the thickness of */
+.plate::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(var(--rim),var(--rim)) 0 0/100% 9px no-repeat,linear-gradient(rgba(0,0,0,.34),transparent) 0 9px/100% 5px no-repeat,linear-gradient(100deg,rgba(255,255,255,.07),transparent 40%,rgba(0,0,0,.16)),linear-gradient(transparent 30%,rgba(0,0,0,.2)),var(--mat) 0 0/var(--mat-size) var(--drawer);box-shadow:0 1px 0 rgba(255,255,255,.28) inset}
+/* the shadow it throws on the folders */
+.plate::after{content:"";position:absolute;left:0;right:0;bottom:100%;height:26px;z-index:-1;background:linear-gradient(transparent,rgba(4,8,30,.34));pointer-events:none}
+.holder{grid-column:2;position:relative}
+.slip{height:54px;display:flex;align-items:center;gap:8px;width:100%;color:var(--ink)}
+.slip h1{flex:1;min-width:0;font:600 27px/1 var(--tag);letter-spacing:-.005em;white-space:nowrap;text-align:left}
+.slip input{flex:1;min-width:0;width:0;border:0;background:none;font:600 21px/1.2 var(--tag);height:100%;-webkit-appearance:none;appearance:none;color:inherit}
 .slip input:focus-visible{outline:0}
-.slip:focus-within{box-shadow:0 0 0 3px #ffd84a}
 .slip input::-webkit-search-cancel-button{display:none}
-.slip .n{font:500 17px/1 var(--ui);color:var(--soft);font-variant-numeric:tabular-nums}
+.slip .n{font:500 19px/1 var(--ui);color:var(--soft);font-variant-numeric:tabular-nums}
 .slip button{width:44px;height:44px;margin-right:-10px;display:grid;place-items:center;color:var(--soft)}
-.pull{display:block;margin:10px auto 0;width:118px;height:24px;border-radius:4px 4px 14px 14px;background:linear-gradient(var(--chrome-lo),#5f6c8d 30%,var(--chrome) 78%,#fff);box-shadow:0 3px 5px var(--shadow)}
-.pull:active{translate:0 2px}
-.seg{display:inline-flex;justify-self:start;background:var(--steel-lo);border-radius:9px;padding:3px;box-shadow:0 1px 3px rgba(9,16,48,.5) inset}
-.seg button{min-height:40px;padding:0 15px;font:500 16px/1 var(--ui);color:#fff;border-radius:7px;white-space:nowrap}
+.pull{position:absolute;left:50%;z-index:2}
+.pull::after{content:"";position:absolute;inset:-6px -26px}
+/* cloth: a woven name tag, sewn on at both ends, and a cotton tab to pull */
+[data-mat=cloth] .slip{background:linear-gradient(90deg,rgba(20,26,60,.2),transparent 7px,transparent calc(100% - 7px),rgba(20,26,60,.24)),repeating-linear-gradient(0deg,rgba(30,40,90,.055) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(30,40,90,.045) 0 1px,transparent 1px 3px),var(--card);padding:0 30px;border-radius:2px;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -1px 0 rgba(0,0,0,.12) inset,0 1px 1px rgba(3,8,40,.5),0 4px 7px -1px rgba(3,8,40,.45)}
+[data-mat=cloth] .holder::before,[data-mat=cloth] .holder::after{content:"";position:absolute;z-index:1;top:calc(50% - 23px);height:46px;width:3px;background:repeating-linear-gradient(var(--thread) 0 6px,transparent 6px 10px);border-radius:2px;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35));pointer-events:none}
+[data-mat=cloth] .holder::before{left:12px}[data-mat=cloth] .holder::after{right:12px}
+[data-mat=cloth] .pull{top:-17px;width:64px;height:43px;margin-left:-32px;border-radius:9px 9px 2px 2px;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,0) 9px,rgba(0,0,0,.2) 16px,rgba(0,0,0,0) 20px),repeating-linear-gradient(58deg,rgba(80,46,0,.17) 0 1.5px,transparent 1.5px 4px),linear-gradient(90deg,rgba(80,46,0,.25),transparent 5px,transparent calc(100% - 5px),rgba(80,46,0,.3)),var(--thread);box-shadow:0 2px 3px rgba(3,8,40,.5),0 5px 9px -2px rgba(3,8,40,.4)}
+[data-mat=cloth] .pull::before{content:"";position:absolute;inset:23px 7px 5px;border:2px dashed #fff8e2;border-radius:2px;opacity:.95}
+[data-mat=cloth] .pull:active{translate:0 2px}
+/* walnut: a paper card let into the wood, and a scoop cut out for your fingers */
+[data-mat=wood] .plate::before{-webkit-mask:radial-gradient(ellipse 74px 30px at 50% 0,transparent 98%,#000 100%);mask:radial-gradient(ellipse 74px 30px at 50% 0,transparent 98%,#000 100%)}
+[data-mat=wood] .pull{top:0;width:148px;height:30px;margin-left:-74px;border-radius:0 0 74px 74px/0 0 30px 30px;background:linear-gradient(rgba(20,8,0,.42),rgba(20,8,0,.12));box-shadow:0 -3px 0 rgba(255,214,160,.36) inset,0 -7px 6px -2px rgba(20,8,0,.5) inset}
+[data-mat=wood] .plate{padding-top:42px}
+[data-mat=wood] .slip{background:linear-gradient(rgba(60,34,12,.26),transparent 7px),var(--card);padding:0 18px;border-radius:3px;box-shadow:0 0 0 3px rgba(34,15,4,.72),0 4px 0 1px rgba(255,214,160,.32),0 -3px 5px rgba(20,8,0,.3)}
+.holder:focus-within .slip:has(input){outline:3px solid #ffd84a;outline-offset:2px}
+.seg{display:inline-flex;justify-self:start;background:var(--hollow);border-radius:var(--round);padding:3px;box-shadow:0 2px 4px rgba(0,0,0,.34) inset,0 1px 0 rgba(255,255,255,.16)}
+.seg button{min-height:40px;padding:0 15px;font:500 16px/1 var(--ui);color:#fffdf4;border-radius:var(--round);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px var(--shadow)}
 .tools{display:flex;justify-content:flex-end;gap:8px}
-.sq{width:46px;height:46px;border-radius:9px;display:grid;place-items:center;color:#fff;background:var(--steel-lo);flex:none}
-.sq:hover{background:var(--well)}
-.new{display:inline-flex;align-items:center;gap:7px;height:46px;padding:0 18px 0 13px;border-radius:9px;background:var(--card);font:600 17px/1 var(--ui);box-shadow:0 2px 4px var(--shadow);white-space:nowrap}
+.sq{width:46px;height:46px;border-radius:var(--round);display:grid;place-items:center;color:#fffdf4;background:var(--hollow);box-shadow:0 2px 4px rgba(0,0,0,.34) inset,0 1px 0 rgba(255,255,255,.16);flex:none}
+@media (hover:hover){.tools .sq:hover{background:rgba(0,0,0,.6)}}
+.new{display:inline-flex;align-items:center;gap:7px;height:46px;padding:0 18px 0 13px;border-radius:var(--round);background:var(--card);color:var(--ink);font:600 17px/1 var(--ui);box-shadow:0 2px 4px var(--shadow);white-space:nowrap}
 .new:active,.sq:active{translate:0 1px}
 
 /* ---------- An open folder ---------- */
 #board{position:fixed;inset:0;z-index:20}
-.room{position:absolute;inset:0;background:var(--steel)}
+.room{position:absolute;inset:0;background:var(--light),var(--mat) 0 0/var(--mat-size) var(--drawer)}
 .view{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .space{width:max-content;min-width:100%;padding:calc(64px + env(safe-area-inset-top,0px)) 0 calc(130px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center}
 .frame{position:relative;flex:none;margin:0 28px}
@@ -177,7 +196,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .bar .sq{background:var(--card);color:var(--ink);box-shadow:0 2px 6px var(--shadow)}
 .bar .sq:disabled{opacity:.45;cursor:default}
 .bar .where{flex:1;min-width:0;pointer-events:none}
-.bar .where span{display:inline-block;max-width:100%;background:var(--card);font:600 19px/46px var(--tag);height:46px;padding:0 14px;border-radius:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px var(--shadow);opacity:0;translate:0 -8px;transition:.2s}
+.bar .where span{display:inline-block;max-width:100%;background:var(--card);font:600 19px/46px var(--tag);height:46px;padding:0 14px;border-radius:var(--round);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px var(--shadow);opacity:0;translate:0 -8px;transition:.2s}
 .scrolled .where span{opacity:1;translate:0}
 
 .item{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;color:var(--paper-ink)}
@@ -243,15 +262,15 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .grip.turn{left:50%;top:-8px;cursor:grab;margin-top:calc(-22px - 24px*var(--hs,1))}
 .grip.turn::before{border-radius:50%}
 
-.dock{position:absolute;z-index:6;left:50%;translate:-50% 0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;padding:5px;background:var(--card);border-radius:13px;box-shadow:0 10px 30px -6px var(--shadow),0 2px 5px var(--shadow);max-width:calc(100vw - 16px)}
-.dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:68px;height:60px;padding:0 8px;border-radius:9px;font:500 14px/1 var(--ui);white-space:nowrap}
+.dock{position:absolute;z-index:6;left:50%;translate:-50% 0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;padding:5px;background:var(--card);border-radius:var(--round);box-shadow:0 10px 30px -6px var(--shadow),0 2px 5px var(--shadow);max-width:calc(100vw - 16px)}
+.dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:68px;height:60px;padding:0 8px;border-radius:var(--round);font:500 14px/1 var(--ui);white-space:nowrap}
 .dock .danger{color:var(--danger)}
-.dock .dotc{width:22px;height:22px;border-radius:5px;background:var(--c)}
+.dock .dotc{width:22px;height:22px;border-radius:50%;background:var(--c)}
 .dock.pop{animation:pop .22s cubic-bezier(.2,1.3,.4,1)}
 @keyframes pop{from{transform:translateY(16px);opacity:0}}
-.sizes{position:absolute;bottom:calc(100% + 8px);right:0;display:flex;align-items:center;gap:4px;padding:5px;background:var(--card);border-radius:13px;box-shadow:0 8px 24px -6px var(--shadow)}
+.sizes{position:absolute;bottom:calc(100% + 8px);right:0;display:flex;align-items:center;gap:4px;padding:5px;background:var(--card);border-radius:var(--round);box-shadow:0 8px 24px -6px var(--shadow)}
 .sizes button{font-family:var(--tag);font-weight:600;min-width:56px}
-.zoom{position:absolute;z-index:6;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;background:var(--card);border-radius:10px;box-shadow:0 2px 6px var(--shadow)}
+.zoom{position:absolute;z-index:6;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;background:var(--card);border-radius:var(--round);box-shadow:0 2px 6px var(--shadow)}
 .zoom button{width:44px;height:44px;display:grid;place-items:center;font:500 14px/1 var(--ui);font-variant-numeric:tabular-nums}
 .zoom .pct{width:50px}
 @media (hover:hover){.dock button:hover,.zoom button:hover,.bar .sq:not(:disabled):hover{background:var(--card-2)}}
@@ -264,16 +283,16 @@ dialog[open]{animation:pop .2s ease-out}
 .dh{display:flex;align-items:center;gap:8px;margin:-6px -8px 12px 0}
 .dh h2{flex:1;font:600 26px/1.15 var(--tag);overflow-wrap:anywhere;min-width:0}
 .dh button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
-.txt{width:100%;height:50px;border:2px solid var(--line);border-radius:9px;background:#fff;padding:0 13px;font:500 18px/1 var(--ui);color:#161b2e}
+.txt{width:100%;height:50px;border:2px solid var(--line);border-radius:14px;background:#fff;padding:0 13px;font:500 18px/1 var(--ui);color:#161b2e}
 .txt:focus{border-color:var(--pick);outline:0}
 .sew{display:flex;gap:12px;align-items:center;margin:16px 0 8px}
-.sew label{position:relative;width:74px;height:74px;border-radius:10px;border:2px solid var(--line);background:var(--f);display:grid;place-items:center;cursor:pointer;flex:none}
+.sew label{position:relative;width:74px;height:74px;border-radius:50%;border:2px solid var(--line);background:var(--f);display:grid;place-items:center;cursor:pointer;flex:none}
 .sew label:focus-within{border-color:var(--pick);box-shadow:0 0 0 2px var(--pick)}
 .sew img{width:60px;height:60px}
 .sew input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;text-align:center;cursor:pointer}
 dialog .sew .pin{margin-left:auto}
 .quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:2px}
-.quick button{height:44px;display:grid;place-items:center;border-radius:8px}.quick button:hover{background:var(--card-2)}
+.quick button{height:44px;display:grid;place-items:center;border-radius:var(--round)}.quick button:hover{background:var(--card-2)}
 .quick img{width:34px;height:34px}
 .six{display:flex;justify-content:space-between;gap:6px;margin:16px 0 4px;border:0;padding:0}
 .six label{position:relative;flex:1;max-width:62px;height:46px;cursor:pointer}
@@ -281,7 +300,7 @@ dialog .sew .pin{margin-left:auto}
 .six i::before{content:"";position:absolute;left:0;bottom:calc(100% - 3px);width:50%;height:11px;border-radius:4px 4px 0 0;background:var(--b)}
 .six input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
 .six input:checked+i{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink)}
-.go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin-top:16px;border-radius:9px;background:var(--pick);color:#fff;font:600 18px/1.1 var(--ui)}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin-top:16px;border-radius:var(--round);background:var(--pick);color:#fff;font:600 18px/1.1 var(--ui)}
 :root[data-dark] .go:not(.no){background:#2b52d6}
 .go.no{background:var(--card-2);color:var(--ink);margin-top:8px}
 .go.danger{background:var(--danger)}.go.no.danger{background:none;color:var(--danger)}
@@ -289,7 +308,7 @@ dialog .sew .pin{margin-left:auto}
 dialog .seg{display:flex;justify-self:stretch;background:var(--card-2);box-shadow:none}
 dialog .seg button{flex:1;color:var(--ink)}dialog .seg button[aria-pressed=true]{background:#fff;color:#161b2e}
 .list{margin:8px -8px 0;padding:0;list-style:none}
-.list button{width:100%;min-height:48px;padding:6px 10px;display:flex;align-items:center;gap:12px;border-radius:8px;text-align:left;font:500 18px/1.2 var(--ui)}
+.list button{width:100%;min-height:48px;padding:6px 10px;display:flex;align-items:center;gap:12px;border-radius:var(--round);text-align:left;font:500 18px/1.2 var(--ui)}
 .list button:hover,.list button:focus-visible{background:var(--card-2)}
 .list small{color:var(--soft);font-size:16px}
 .list .chip{width:32px;height:24px;border-radius:3px;background:var(--f);box-shadow:0 -4px 0 -0px var(--b);flex:none}
@@ -300,14 +319,13 @@ dialog .seg button{flex:1;color:var(--ink)}dialog .seg button[aria-pressed=true]
 #look button{position:absolute;z-index:2;width:50px;height:50px;border-radius:50%;background:rgba(10,17,48,.6);color:#fff;display:grid;place-items:center}
 #look .x{right:14px;top:calc(14px + env(safe-area-inset-top,0px))}
 #look .prev{left:14px;top:calc(50% - 25px)}#look .next{right:14px;top:calc(50% - 25px)}
-#toast{position:fixed;z-index:60;left:50%;translate:-50% 0;bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;border-radius:9px;padding:11px 16px;font:500 16px/1.3 var(--ui);display:flex;align-items:center;gap:14px;box-shadow:0 10px 30px -6px var(--shadow);max-width:calc(100vw - 24px);width:max-content}
-#toast button{background:#ffd84a;color:#161b2e;border-radius:7px;min-height:36px;padding:0 14px;font-weight:600}
+#toast{position:fixed;z-index:60;left:50%;translate:-50% 0;bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;border-radius:26px;padding:11px 16px;font:500 16px/1.3 var(--ui);display:flex;align-items:center;gap:14px;box-shadow:0 10px 30px -6px var(--shadow);max-width:calc(100vw - 24px);width:max-content}
+#toast button{background:#ffd84a;color:#161b2e;border-radius:var(--round);min-height:36px;padding:0 14px;font-weight:600}
 
 /* ---------- Phones ---------- */
 @media (max-width:760px){
-  .plate{grid-template-columns:1fr auto;padding-top:12px;gap:12px}
-  .holder{grid-column:1/-1;grid-row:1;padding:5px 26px}
-  .pull{margin-top:7px;height:20px}
+  .plate{grid-template-columns:1fr auto;gap:14px}
+  .holder{grid-column:1/-1;grid-row:1}
   .seg button{padding:0 10px}
   .tools{gap:6px}
   .new{width:46px;padding:0;justify-content:center}.new span{display:none}
@@ -322,15 +340,16 @@ dialog .seg button{flex:1;color:var(--ink)}dialog .seg button[aria-pressed=true]
 }
 @media (max-width:360px){.plate{padding-left:10px;padding-right:10px;column-gap:6px}.seg button{padding:0 6px;font-size:15px}.tools{gap:4px}.sq,.new{width:42px}}
 @media (max-height:520px){
-  .plate{padding-top:9px;padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}
-  .pull{display:none}
+  .plate{padding-top:30px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  .slip{height:46px}
+  [data-mat=cloth] .holder::before,[data-mat=cloth] .holder::after{top:5px;height:36px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
 </style>
 </head>
 <body>
-<div id="home" style="--sat:env(safe-area-inset-top,0px)"><div class="well" id="well"><svg class="inside" id="inside" aria-hidden="true"></svg><ul class="stack" id="stack"></ul></div><header class="plate" id="plate"></header></div>
+<div id="home" style="--sat:env(safe-area-inset-top,0px)"><canvas class="inside" id="inside" aria-hidden="true"></canvas><div class="well" id="well"><ul class="stack" id="stack"></ul></div><header class="plate" id="plate"></header></div>
 <div id="board" hidden></div>
 <dialog id="modal" aria-labelledby="mt"></dialog>
 <dialog id="look" aria-label="Photo"></dialog>
@@ -352,6 +371,7 @@ const KNOBS={
 };
 const DB_NAME='little-folders-v1';   // where everything is kept. Changing this name starts an empty app
 const QUICK=['🐈','🌲','✈️','🍜','📷','🎮','🪴','🏠','🎸','📚','🍁','✂️','💡','☕','🧵','🗺️','🎨','🧢','🌙','🔥','🍄','🎁'];
+const DRAWER='cloth';                 // 'cloth' or 'wood'
 /* ======================================================== */
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -518,7 +538,27 @@ const folder=()=>state.folders.find(f=>f.id===active);
 const item=()=>folder()?.items.find(i=>i.id===selected);
 function touch(photos){const f=folder();if(f)f.updated=Date.now();save(photos)}
 const night=matchMedia('(prefers-color-scheme: dark)');
-function theme(){const d=state?.theme==='dark'||(state?.theme!=='light'&&night.matches);document.documentElement.toggleAttribute('data-dark',d);$('meta[name=theme-color]').content=d?'#1b2c6e':'#2b52d6'}
+function theme(){const d=state?.theme==='dark'||(state?.theme!=='light'&&night.matches),m=MAT[state?.drawer]?state.drawer:DRAWER,r=document.documentElement;r.toggleAttribute('data-dark',d);r.dataset.mat=m;$('meta[name=theme-color]').content=getComputedStyle(r).getPropertyValue('--drawer').trim()||'#2a4fc6';
+ const k=m+(d?1:'');if(theme.k===k)return;theme.k=k;tile=MAT[m](d);r.style.setProperty('--mat',`url(${tile.toDataURL('image/jpeg',.92)})`);r.style.setProperty('--mat-size',`${tile.width/2}px ${tile.height/2}px`);
+ const[c,o,e]=LAMP[k];r.style.setProperty('--light',`radial-gradient(130% 110% at 40% 16%,rgba(${c},${o}),rgba(${c},0) 48%,rgba(${e}) 100%)`);if(rails.ready)rails()}
+
+/* ---------- What the drawer is made of ----------
+   Drawn once with code, so there is no picture to load. The same piece covers the cabinet, the drawer and the desk under an open folder. */
+let tile=null;
+// the lamp: its colour, how strong it is, and how dark the far corners get (…1 is night)
+const LAMP={cloth:['235,240,255',.16,'0,6,50,.34'],cloth1:['120,150,255',.2,'0,3,24,.62'],wood:['255,240,212',.16,'30,10,0,.36'],wood1:['255,196,120',.2,'10,3,0,.66']};
+const MAT={
+ // bookcloth: threads going over and under each other, no two quite the same
+ cloth(d){const T=6,N=88,S=T*N,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true}),im=x.createImageData(S,S),R=rng(7),base=d?[30,50,142]:[42,80,206],h=[],w=[],bump=[];let a=0,b=0;for(let i=0;i<N;i++){a=a*.6+(R()-.5)*.09;b=b*.6+(R()-.5)*.09;h.push(1+a+(R()>.93?.07:0));w.push(1+b+(R()>.95?.06:0))}for(let i=0;i<N*N;i++)bump.push((R()-.5)*.1);
+  for(let y=0;y<S;y++)for(let q=0;q<S;q++){const i=q/T|0,k=y/T|0,over=(i+k)%2,u=(q%T+.5)/T-.5,z=(y%T+.5)/T-.5,across=over?z:u,along=over?u:z;let l=(1.13-Math.abs(across+.1)*.62-along*along*.75)*(over?h[k]:w[i]*.94)+bump[k*N+i];if(Math.abs(u)>.4&&Math.abs(z)>.4)l*=.7;const o=(y*S+q)*4;im.data[o]=base[0]*l+(l>1?(l-1)*90:0);im.data[o+1]=base[1]*l+(l>1?(l-1)*90:0);im.data[o+2]=base[2]*l+(l>1?(l-1)*60:0);im.data[o+3]=255}
+  x.putImageData(im,0,0);return c},
+ // walnut: long rings, fine pores
+ wood(d){const W=1400,H=720,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true}),im=x.createImageData(W,H),dark=d?[43,24,13]:[92,53,29],lite=d?[86,53,31]:[158,103,63];
+  const grid=(px,py,s)=>{const R=rng(s),g=new Float32Array(px*py);for(let i=0;i<g.length;i++)g[i]=R();return(q,y)=>{const fx=q/W*px,fy=y/H*py,x0=fx|0,y0=fy|0,sx=fx-x0,sy=fy-y0,ux=sx*sx*(3-2*sx),uy=sy*sy*(3-2*sy),x1=(x0+1)%px,y1=(y0+1)%py,A=g[y0*px+x0],B=g[y0*px+x1],C=g[y1*px+x0],D=g[y1*px+x1];return A+(B-A)*ux+(C-A)*uy+(A-B-C+D)*ux*uy}};
+  const big=grid(2,5,11),mid=grid(4,26,12),fine=grid(14,150,13),pore=grid(70,360,14),tone=grid(2,3,15);
+  for(let y=0;y<H;y++)for(let q=0;q<W;q++){const g=big(q,y),m=mid(q,y),ring=(g*7+m*1.1+fine(q,y)*.22)%1,r=ring<.82?ring/.82:(1-ring)/.18;let t=.2+r*.5+(m-.5)*.34+(fine(q,y)-.5)*.3+(tone(q,y)-.5)*.3;const p=pore(q,y);if(p>.8)t-=(p-.8)*1.7;t=clamp(t,0,1);const o=(y*W+q)*4;for(let k=0;k<3;k++)im.data[o+k]=dark[k]+(lite[k]-dark[k])*t;im.data[o+3]=255}
+  x.putImageData(im,0,0);return c}
+};
 night.addEventListener?.('change',theme);
 function ago(t){const d=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);if(!t)return'';if(d<1)return'today';if(d<2)return'yesterday';if(d<7)return`${d} days ago`;return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
 
@@ -542,7 +582,7 @@ function layoutAll(){const was=shown[Math.round(pos)]?.id;shown=pickShown();cons
  for(const [id,el] of cards)if(!keep.has(id)){el.remove();cards.delete(id)}
  const at=shown.findIndex(f=>f.id===was);pos=clamp(at<0?pos:at,0,Math.max(0,shown.length-1));if(query)pos=0;
  $('.nothing')?.remove();if(!shown.length)well.insertAdjacentHTML('beforeend',`<p class="nothing">${query?`Nothing about “${esc(query)}”`:filter==='pinned'?'Nothing pinned':'Empty drawer'}</p>`);
- $('#count')&&($('#count').textContent=state.folders.length);measure();rails();draw();(window.requestIdleCallback||setTimeout)(()=>makeThumbs())}
+ $('#count')&&($('#count').textContent=state.folders.length);measure();draw();rails.ready?rails():(rails.ready=1,setTimeout(rails));(window.requestIdleCallback||setTimeout)(()=>makeThumbs())}
 // Where a folder stands when it is d places behind the front one
 const back=d=>{const f=d+Math.min(1,Math.max(0,d))*.55,s=1/(1+KNOBS.shrink*f);return{y:-(strip/KNOBS.shrink)*(1-s)+fh*(s-1)*0,s}};
 function place(d){if(d>=0){const {y,s}=back(d);return{t:`translate3d(0,${(ground-fh+y+fh*(1-s)*-1+fh*(1-s)).toFixed(2)}px,0) scale(${s.toFixed(4)})`,o:clamp(deep+1.5-d,0,1),up:Math.max(0,1-d)}}
@@ -553,9 +593,33 @@ function draw(glide){if(spread)return drawSpread(glide);stack.style.height='100%
 function drawSpread(glide){const w=well.clientWidth,cols=clamp(Math.floor(w/290),2,5),gap=w<760?16:34,cw=Math.min(320,(w-gap*(cols+1))/cols),s=cw/fw,ch=fh*s,row=ch+fw*.075*s+gap+6,total=cols*cw+(cols-1)*gap,top=22+(parseFloat(getComputedStyle(home).getPropertyValue('--sat'))||0)+fw*.075*s;
  stack.style.setProperty('--inv',1/s);stack.style.height=top+Math.ceil(shown.length/cols)*row+20+'px';drawSpread.g={cols,gap,cw,s,row,total,top,ch};
  shown.forEach((f,i)=>{const el=cards.get(f.id);if(!el||el.held)return;const c=i%cols,r=Math.floor(i/cols),x=-total/2+c*(cw+gap)+cw/2,y=top+r*row;el.fresh=false;el.classList.toggle('glide',!!glide&&!calm());el.classList.remove('near','front');el.style.transform=`translate3d(${x.toFixed(1)}px,${(y-fh+ch).toFixed(1)}px,0) scale(${s.toFixed(4)})`;el.style.zIndex=1000-i;el.style.opacity=1;el.style.visibility='';el.style.setProperty('--up',.4);el.style.setProperty('--gone',0);el.lastElementChild.previousElementSibling.previousElementSibling.style.opacity=0})}
-// The metal sides of the drawer, running to the back
-function rails(){const w=well.clientWidth,h=well.clientHeight,b=back(Math.max(deep+.6,4)),half=fw/2+(w<760?9:26),yb=Math.max(10,ground-fh+b.y+fh*(1-b.s)-fw*.06*b.s),x0=w/2-half,x1=w/2+half,X0=w/2-half*b.s,X1=w/2+half*b.s,y0=h,t=w<760?5:12;
- $('#inside').innerHTML=`<path d="M0 ${yb}H${w}V${h}H0Z" fill="var(--steel-lo)"/><path d="M0 ${yb}H${w}v16H0Z" fill="var(--well)" opacity=".45"/><path d="M0 ${yb-3}H${w}v3H0Z" fill="var(--steel-hi)"/><path d="M${X0} ${yb}H${X1}L${x1+30} ${y0+60}H${x0-30}Z" fill="var(--well)"/><path d="M${X0} ${yb}l${-t*.55} 0L${x0-30-t} ${y0+60}h${t}Z" fill="var(--rail)"/><path d="M${X1} ${yb}l${t*.55} 0L${x1+30+t} ${y0+60}h${-t}Z" fill="var(--steel-hi)"/>`}
+// Everything behind the folders: the cabinet, the slot, and the open drawer with its thick sides, all under one lamp up and to the left
+function rails(){if(!tile||!state)return;const cv=$('#inside'),w=home.clientWidth,H=home.clientHeight,h=well.clientHeight,dpr=Math.min(2,devicePixelRatio||1),dark=document.documentElement.hasAttribute('data-dark'),wood=document.documentElement.dataset.mat==='wood';
+ cv.width=w*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);const P=x.createPattern(tile,'repeat'),flat=new DOMMatrix([.5,0,0,.5,0,0]);P.setTransform?.(flat);
+ const b=back(Math.max(deep+.6,4)),small=w<760,half=fw/2+(small?7:30),cx=w/2,yb=Math.max(small?26:34,ground-fh+b.y+fh*(1-b.s)-fw*.06*b.s),near=half+34,far=half*b.s,tn=small?14:24,tf=tn*.62,yn=h+60;
+ const poly=(pts,...fills)=>{x.beginPath();pts.forEach(([a,c],i)=>i?x.lineTo(a,c):x.moveTo(a,c));x.closePath();fills.forEach(f=>{x.fillStyle=f;x.fill()})},grad=(x0,y0,x1,y1,...s)=>{const g=x.createLinearGradient(x0,y0,x1,y1);s.forEach(([o,c])=>g.addColorStop(o,c));return g},K=a=>`rgba(${wood?'18,7,0':'3,7,34'},${a})`,L=a=>`rgba(255,${wood?'226,186':'246,226'},${a})`;
+ // the front of the cabinet
+ x.fillStyle=P;x.fillRect(0,0,w,H);x.translate(0,well.offsetTop);
+ const pw=w>1260?1120:w,groove=(x0,y0,ww,hh)=>{x.fillStyle=K(.55);x.fillRect(x0,y0,ww,hh);x.fillStyle=L(.22);ww>hh?x.fillRect(x0,y0+hh,ww,1):x.fillRect(x0+ww,y0,1,hh)},side=(w-pw)/2-16;
+ if(side>24){groove(side,0,3,H);groove(w-side-3,0,3,H)}groove(side>24?side:0,yb-13,side>24?w-side*2:w,3);
+ // shadow of the pulled-out drawer on the cabinet
+ x.save();x.shadowColor=K(dark?.95:.75);x.shadowBlur=60*dpr;x.shadowOffsetX=16*dpr;x.shadowOffsetY=30*dpr;for(let i=0;i<2;i++)poly([[cx-far-tf,yb],[cx+far+tf,yb],[cx+near+tn,yn],[cx-near-tn,yn]],K(1));x.shadowOffsetX=8*dpr;x.shadowOffsetY=6*dpr;x.fillRect((w-pw)/2,h+4,pw,H);x.restore();
+ // the slot it slides out of
+ poly([[cx-far-tf-5,yb-13],[cx+far+tf+5,yb-13],[cx+far+tf+5,yb+3],[cx-far-tf-5,yb+3]],K(.93));
+ // inside: floor, back, two walls
+ const inn=[[cx-far,yb],[cx+far,yb],[cx+near,yn],[cx-near,yn]];poly(inn,P,K(wood?.52:.6),grad(0,yb,0,h,[0,K(.72)],[.4,K(.22)],[1,K(.5)]));
+ const wf=small?7:14,wn=small?22:46,bh=small?16:26;
+ poly([[cx-far,yb],[cx+far,yb],[cx+far-wf,yb+bh],[cx-far+wf,yb+bh]],P,K(.42));
+ const tilt=new DOMMatrix([0,.5,-.5,0,0,0]);if(wood)P.setTransform?.(tilt);
+ poly([[cx-far,yb],[cx-far+wf,yb+bh],[cx-near+wn,yn],[cx-near,yn]],P,K(.6),grad(0,yb,0,h,[0,K(.5)],[1,K(0)]));
+ poly([[cx+far,yb],[cx+far-wf,yb+bh],[cx+near-wn,yn],[cx+near,yn]],P,K(.3),grad(0,yb,0,h,[0,K(.5)],[1,K(0)]));
+ // soft dark line where walls meet the floor
+ x.strokeStyle=K(.45);x.lineWidth=2;x.beginPath();x.moveTo(cx-near+wn,yn);x.lineTo(cx-far+wf,yb+bh);x.lineTo(cx+far-wf,yb+bh);x.lineTo(cx+near-wn,yn);x.stroke();
+ // the thick top edges of the sides
+ for(const s of[-1,1]){poly([[cx+s*far,yb],[cx+s*(far+tf),yb],[cx+s*(near+tn),yn],[cx+s*near,yn]],P,L(.17),grad(0,yb,0,yb+90,[0,K(.6)],[1,K(0)]));x.lineWidth=1.5;x.strokeStyle=L(.4);x.beginPath();const e=s<0?far+tf:far,n=s<0?near+tn:near;x.moveTo(cx+s*e,yb);x.lineTo(cx+s*n,yn);x.stroke()}
+ P.setTransform?.(flat);
+ // the lamp
+ x.setTransform(dpr,0,0,dpr,0,0);const r=Math.hypot(w,H),g=x.createRadialGradient(w*.42,H*.2,0,w*.42,H*.2,r*.8),[lc,lo,le]=LAMP[theme.k];g.addColorStop(0,`rgba(${lc},${lo})`);g.addColorStop(.45,`rgba(${lc},0)`);g.addColorStop(1,`rgba(${le})`);x.fillStyle=g;x.fillRect(0,0,w,H)}
 
 /* Riffling: drag, flick, scroll wheel or arrow keys */
 function glideTo(target){target=clamp(Math.round(target),0,Math.max(0,shown.length-1));cancelAnimationFrame(anim);if(calm()){pos=target;draw();return}
@@ -582,7 +646,7 @@ function setSpread(on){spread=on;home.classList.toggle('spread',on);well.scrollT
 
 /* The drawer's front */
 function plate(){$('#plate').innerHTML=`<div class="seg" role="group" aria-label="Show">${[['all','All'],['pinned','Pinned'],['recent','Recent']].map(([k,l])=>`<button data-filter="${k}" aria-pressed="${filter===k}">${l}</button>`).join('')}</div>
- <div class="holder"><div class="slip" id="slip"></div><button class="pull" data-do="spread" aria-pressed="false" aria-label="Lay the folders out"></button></div>
+ <div class="holder"><div class="slip" id="slip"></div></div><button class="pull" data-do="spread" aria-pressed="false" aria-label="Lay the folders out"></button>
  <div class="tools"><button class="sq" data-do="find" aria-label="Search">${icon('find')}</button><button class="sq" data-do="more" aria-label="Settings and copies">${icon('dots')}</button><button class="new" data-do="new" aria-label="New folder">${icon('plus')}<span>Folder</span></button></div>`;slip(false)}
 function slip(searching){$('#slip').innerHTML=searching?`<input id="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search folders and notes" value="${esc(query)}"><button data-do="unfind" aria-label="Close search">${icon('x')}</button>`:`<h1>Little folders</h1><span class="n" id="count" aria-hidden="true">${state?.folders.length??''}</span>`;if(searching)$('#q').focus()}
 
@@ -763,8 +827,8 @@ function placeDialog(pick,cur){show(cur?'Change place':'Where?',`<input class="t
  modal.onclick=e=>{const b=e.target.closest('[data-n]');if(b)choose(+b.dataset.n);if(e.target.closest('[data-x=here]')){const g=e.target.closest('button');g.disabled=true;navigator.geolocation.getCurrentPosition(p=>{res=[{n:'',lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4)}];choose(0)},()=>{g.disabled=false;toast('Your location isn’t available here')},{timeout:12000,maximumAge:6e5})}}}
 function moveDialog(){const i=item(),from=folder(),others=state.folders.filter(f=>f!==from);if(!others.length){toast('There’s only one folder');return}show('Move to',`<ul class="list" style="margin-top:0">${others.map(f=>`<li><button class="c-${f.color}" data-to="${f.id}"><i class="chip"></i>${esc(f.name)}</button></li>`).join('')}</ul>`);
  modal.onclick=e=>{const b=e.target.closest('[data-to]');if(!b)return;const to=state.folders.find(f=>f.id===b.dataset.to);from.items=from.items.filter(x=>x!==i);to.items.push(i);const old=history_;history_=[];lastText='';to.updated=Date.now();selected=null;touch(i.type==='photo');shut();renderBoard();toast(`Moved to ${to.name}`,'Undo',()=>{if(!to.items.includes(i))return;to.items=to.items.filter(x=>x!==i);from.items.push(i);history_=old;save(true);if(active)renderBoard();layoutAll()})}}
-function moreDialog(){const t=state.theme==='dark'||state.theme==='light'?state.theme:'system';show('Settings',`<div class="seg" role="group" aria-label="Light">${[['light','Day'],['dark','Night'],['system','Auto']].map(([k,l])=>`<button data-t="${k}" aria-pressed="${k===t}">${l}</button>`).join('')}</div><button class="go no" data-x="save" style="margin-top:16px">${icon('save')}Save a copy of everything</button><button class="go no" data-x="load">${icon('load')}Bring back a copy</button>`);
- modal.onclick=e=>{const b=e.target.closest('[data-t]');if(b){state.theme=b.dataset.t;save();theme();$$('[data-t]',modal).forEach(x=>x.setAttribute('aria-pressed',x===b))}if(e.target.closest('[data-x=save]'))saveCopy();if(e.target.closest('[data-x=load]'))$('#copyfile').click()}}
+function moreDialog(){const t=state.theme==='dark'||state.theme==='light'?state.theme:'system';show('Settings',`<div class="seg" role="group" aria-label="Light">${[['light','Day'],['dark','Night'],['system','Auto']].map(([k,l])=>`<button data-t="${k}" aria-pressed="${k===t}">${l}</button>`).join('')}</div><div class="seg" role="group" aria-label="Drawer" style="margin-top:10px">${[['cloth','Blue'],['wood','Walnut']].map(([k,l])=>`<button data-w="${k}" aria-pressed="${k===document.documentElement.dataset.mat}">${l}</button>`).join('')}</div><button class="go no" data-x="save" style="margin-top:16px">${icon('save')}Save a copy of everything</button><button class="go no" data-x="load">${icon('load')}Bring back a copy</button>`);
+ modal.onclick=e=>{const b=e.target.closest('[data-t]');if(b){state.theme=b.dataset.t;save();theme();$$('[data-t]',modal).forEach(x=>x.setAttribute('aria-pressed',x===b))}const w=e.target.closest('[data-w]');if(w){state.drawer=w.dataset.w;save();theme();$$('[data-w]',modal).forEach(x=>x.setAttribute('aria-pressed',x===w))}if(e.target.closest('[data-x=save]'))saveCopy();if(e.target.closest('[data-x=load]'))$('#copyfile').click()}}
 function saveCopy(){const d=new Date(),name=`little-folders-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;const parts=['{"app":"little-folders","v":2,"folders":['];state.folders.forEach((f,n)=>parts.push((n?',':'')+JSON.stringify(f)));parts.push(']}');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast(`Saved as ${name}`)}
 // Adds what is in the copy. Never replaces a folder you already have.
 async function loadCopy(file){try{const d=JSON.parse(await file.text());if(!Array.isArray(d.folders))throw 0;let n=0;const add=[];for(const f of d.folders){if(!f||typeof f!=='object')continue;const c=cleanFolder(f),mine=state.folders.find(x=>x.id===c.id);if(mine){if(mine.updated===c.updated&&mine.items.length===c.items.length)continue;c.id=uid();c.name=(c.name+' (copy)').slice(0,65);c.items.forEach(i=>i.id=uid())}add.push(c);n++}
@@ -796,7 +860,7 @@ document.addEventListener('click',e=>{const tabEl=e.target.closest('.tab'),b=tab
   case'place':placeDialog(p=>{remember();i.lat=p.lat;i.lon=p.lon;if(p.title)i.title=p.title;touch();refresh(i)},i);break;
   case'front':{const f=folder();remember();f.items=f.items.filter(x=>x!==i);f.items.push(i);touch();renderBoard();break}
   case'dup':duplicate();break;case'move':moveDialog();break;case'del':removeItem();break}});
-modal.addEventListener('close',()=>{modal.onclick=null;const t=$('#toast');if(modal.contains(t))document.body.append(t);modal.innerHTML=''});
+modal.addEventListener('close',()=>{if(modal.open)return;modal.onclick=null;const t=$('#toast');if(modal.contains(t))document.body.append(t);modal.innerHTML=''});
 document.addEventListener('input',e=>{if(e.target.id==='q'){query=e.target.value;layoutAll();draw(true);return}
  const el=e.target.closest?.('.item'),field=e.target.dataset?.field;if(!el||!field||!active)return;const i=folder().items.find(x=>x.id===el.dataset.id),v=e.target.innerText.replace(/\r/g,'').replace(/\n$/,'');if(field==='task')i.tasks[+e.target.dataset.task].text=v;else i[field]=v;if(!v&&e.target.childNodes.length)e.target.textContent='';touch()});
 document.addEventListener('focusin',e=>{const t=e.target;if(t.classList?.contains('hit')&&!spread&&t.matches(':focus-visible')){const i=shown.findIndex(f=>f.id===t.dataset.open);if(i>=0&&Math.abs(i-pos)>.5)glideTo(i);return}
