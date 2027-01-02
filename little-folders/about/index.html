@@ -107,10 +107,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 #desk,#inside{background:var(--light),var(--mat) 0 0/var(--mat-size) var(--drawer);transition:background-color .3s}
 #desk{position:relative;isolation:isolate;overflow:clip;--edge:clamp(12px,4vw,64px)}
 header{position:relative;z-index:6;padding:calc(14px + env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) 0 max(24px,env(safe-area-inset-left,0px));color:#fffdf4}
-.hero{position:relative;z-index:3;color:#fffdf4;text-align:center;display:flex;flex-direction:column;align-items:center;padding:clamp(4px,3.5vh,44px) 24px 0;min-height:calc(100svh - 74px - 150px);pointer-events:none}
+.hero{position:relative;z-index:3;color:#fffdf4;text-align:center;display:flex;flex-direction:column;align-items:center;padding:clamp(4px,3.5vh,44px) 24px 116px;min-height:calc(100svh - 74px - 150px);pointer-events:none}
 .hero>*{pointer-events:auto}.hero h1,.hero p{pointer-events:none}
 .hero p{font-size:clamp(1.15rem,1.7vw,1.45rem);line-height:1.35;margin:clamp(16px,3vh,30px) 0 clamp(16px,3vh,28px);max-width:32ch}
-#loose{font-size:clamp(13px,1.28vw,19px)}
+#loose{font-size:clamp(13px,min(1.28vw,2.05vh),19px)}
 #loose .thing{z-index:4;cursor:pointer;will-change:transform}
 #loose .thing.in{z-index:2}
 #loose .thing:focus-visible{outline-offset:6px}
@@ -584,7 +584,7 @@ const THINGS = {
 };
 // where each thing lies on the desk: middle of the thing, as a part of the desk, then how far it leans
 const DESK = {
-  wide: { torii: [.095, .27, -7], list: [.2, .63, 5], ramen: [.072, .7, -5], tag: [.215, .045, -4], cat: [.845, .315, -5], plan: [.785, .76, -4], path: [.935, .68, 6], map: [.925, .09, 5] },
+  wide: { torii: [.095, .27, -7], list: [.18, .64, 5], ramen: [.072, .7, -5], tag: [.215, .045, -4], cat: [.845, .315, -5], plan: [.785, .76, -4], path: [.935, .68, 6], map: [.925, .09, 5] },
   slim: { torii: [.19, .7, -7], cat: [.81, .71, 6], list: [.5, .76, -2], tag: [.28, .93, -4], map: [.78, .96, 4] },
 };
 // where each thing goes inside the folder
