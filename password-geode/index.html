@@ -61,6 +61,8 @@ h2 { font: 400 40px/.9 var(--big); margin: 0; } h3 { font: 400 32px/.9 var(--big
 #stones { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; } .stone { background: var(--paper2); border-radius: 50%; aspect-ratio: 1; padding: 9%; display: grid; place-items: center; } .stone[aria-pressed="true"] { background: var(--ink); } .stone canvas { width: 100%; image-rendering: pixelated; } .stone.none { opacity: .55; cursor: default; }
 #big { display: flex; align-items: center; gap: 18px; margin: 0 0 18px; } #bigStone { width: 132px; height: 132px; image-rendering: pixelated; flex: none; } #big p { margin: 0 0 12px; } #drop { background: var(--paper2); height: 44px; font-size: 24px; }
 #note { position: fixed; z-index: 9; left: 50%; top: calc(70px + env(safe-area-inset-top)); transform: translate(-50%, -12px); opacity: 0; pointer-events: none; background: var(--ink); color: var(--paper); border-radius: 24px; padding: 11px 20px; font: 400 24px/1.1 var(--big); transition: opacity .25s, transform .25s var(--soft); display: flex; gap: 14px; align-items: center; white-space: nowrap; } #note.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; } #note button { background: none; color: var(--go); font: inherit; padding: 8px 4px; margin: -8px 0; }
+/* The link to the about page, at the end of the ? panel */
+#about { display: inline-flex; align-items: center; margin-top: 18px; background: var(--paper2); color: inherit; text-decoration: none; }
 @media (max-width: 400px) { .pill { padding: 0 17px; } .group button { padding: 0 11px; } #tools button { width: 44px; } }
 @media (max-height: 480px) and (min-width: 640px) { #dock { grid-template-columns: 1fr 1fr; width: min(820px, calc(100% - 28px)); align-items: end; } #when { grid-column: 1 / -1; height: 32px; } #options { grid-column: 1 / -1; grid-row: 2; } .field { min-height: 52px; } #pw { height: 52px; } .row { flex-wrap: nowrap; } }
 /* Little room and making one: the tools step aside */
@@ -119,6 +121,7 @@ h2 { font: 400 40px/.9 var(--big); margin: 0; } h3 { font: 400 32px/.9 var(--big
   <p>Anything under 100 years breaks. Computers keep getting faster.</p>
   <p>It looks for common passwords, words, names, dates and keyboard runs in English, French and Spanish. It can't tell if yours has already leaked, or if it's about you.</p>
   <p>What you type stays on this page. The page isn't allowed to send anything, and the stones you keep don't hold the password.</p>
+  <a class="pill" id="about" href="about/">About</a>
   <p class="small">Strength check by zxcvbn (MIT). Words by the Electronic Frontier Foundation (CC BY 3.0 US). Common passwords from SecLists (MIT).</p>
 </div></dialog>
 <div id="note" role="status"></div>
@@ -364,7 +367,7 @@ const ageAt = t => { let i = 0; AGES.forEach((a, k) => { if (t >= a.from) i = k;
 /* One pixel pine, one round tree, one cloud: used all over */
 function pine(S, x, foot, h, c, c2, snow) { S.box(x, foot - 3, 2, 3, c2); for (let j = 0; j < h; j++) { const w = ((j % 5) * .55 + j / h * h * .24) | 0; S.box(x - w, foot - 3 - h + j, w * 2 + 2, 1, snow && j % 5 < 2 ? snow : bay(x, j) > .7 ? c2 : c); } }
 function cloud(S, x, y, w, c, c2) { for (const [dx, dy, r] of [[-.35, .1, .22], [-.05, -.12, .32], [.28, .04, .25]]) S.ball(x + dx * w | 0, y + dy * w * .5 | 0, r * w, r * w * .42, c); S.box(x - w * .5 | 0, y + w * .07 | 0, w, Math.max(2, w * .07) | 0, c2); }
-function stars(S, y1, now, c, c2, many = .006) { for (let i = 0, n = S.w * y1 * many; i < n; i++) { const x = spot(i, 1, 5) * S.w | 0, y = spot(i, 2, 5) * y1 | 0, tw = spot(i, 3, 5); S.dot(x, y, Math.sin(now * (1 + tw * 2) + i) > .75 ? c2 : c); if (tw > .96) { S.dot(x - 1, y, c2); S.dot(x + 1, y, c2); S.dot(x, y - 1, c2); S.dot(x, y + 1, c2); S.dot(x, y, c); } } }
+function stars(S, y1, now, c, c2, many = .006) { for (let i = 0, n = S.w * y1 * many; i < n; i++) { const x = spot(i, 1, 5) * S.w | 0, y = spot(i, 2, 5) * y1 | 0, tw = spot(i, 3, 5); const q = S.clear; if (q && many < .003 && x > q[0] && x < q[2] && y > q[1] && y < q[3]) continue; S.dot(x, y, Math.sin(now * (1 + tw * 2) + i) > .75 ? c2 : c); if (tw > .96) { S.dot(x - 1, y, c2); S.dot(x + 1, y, c2); S.dot(x, y - 1, c2); S.dot(x, y + 1, c2); S.dot(x, y, c); } } }
 function oldTree(S, x, foot, size, leaf, lit, bark, barkLit, thick) {          /* grows from a sprout to a giant */
   const h = 4 + size * 88, r = dice(41), w = Math.max(1, size * 11); if (size <= 0) return;
   for (let j = 0; j < h * .8; j++) { const k = j / h, q = w * (1 - k * .75) + (k < .1 ? (1 - k * 10) * w * .7 : 0), sx = Math.sin(k * 3 + 1) * size * 5; for (let i = -q; i <= q; i++) S.dot(x + sx + i, foot - j, (i < -q * .2 ? (spot(i, j >> 2) > .35) : bay(i + 40, j) > .8) ? barkLit : bark); }
@@ -382,7 +385,7 @@ function woods(S, L, t, now) {
   let a = 0; while (a < K.length - 2 && hour > K[a + 1][0]) a++; const f = clamp((hour - K[a][0]) / (K[a + 1][0] - K[a][0])), top = mix(hex(K[a][1]), hex(K[a + 1][1]), f), low = mix(hex(K[a][2]), hex(K[a + 1][2]), f);
   const day = step(5, 7.5, hour) * (1 - step(18, 20.5, hour)), nightly = 1 - day, pale = [196, 210, 224], T = mix(top, pale, winter * day * .55), B = mix(low, pale, winter * day * .5);
   S.sky([T, B], 0, gy, 10); if (nightly > .3) stars(S, gy * .8 | 0, now, ink(mix([255, 246, 220], T, 1 - nightly)), ink([255, 255, 255]), .0026 * nightly);
-  const m = ((hour - 19 + 24) % 24) / 11, moonX = lerp(W * .05, W * .95, m), moonY = gy * .6 - Math.sin(m * Math.PI) * gy * .1;
+  const m = ((hour - 19 + 24) % 24) / 11, moonX = lerp(W * .05, W * .95, m), moonY = Math.max(L.moonMin || 0, gy * .6 - Math.sin(m * Math.PI) * gy * .1);
   if (nightly > .05 && m <= 1) { const c = ink(mix([255, 241, 205], T, clamp(day * 1.2))), c2 = ink(mix([226, 205, 165], T, clamp(day * 1.2))); S.ball(moonX | 0, moonY | 0, 9, 9, c); S.ball(moonX - 3 | 0, moonY - 2 | 0, 2, 2, c2); S.ball(moonX + 3 | 0, moonY + 3 | 0, 3, 2, c2); S.ball(moonX + 4 | 0, moonY - 4 | 0, 1, 1, c2); }
   if (day > .05) { const q = (hour - 5.5) / 14, sx = lerp(W * .04, W * .96, q), sy = gy * .52 - Math.sin(q * Math.PI) * gy * .42; S.ball(sx | 0, sy | 0, 10, 10, ink(mix([255, 226, 130], B, .3)), (i, j, q2, x, y) => q2 < .75 || bay(x, y) < .5); S.ball(sx | 0, sy | 0, 7, 7, ink([255, 240, 184])); for (let i = 0; i < 3; i++) cloud(S, ((i * 97 + 30 + now * (1.2 + i * .4)) % (W + 60)) - 30 | 0, gy * (.16 + i * .14) | 0, 26 + i * 8, ink(mix([255, 255, 250], T, .12)), ink(mix(B, [255, 255, 255], .35))); }
   const dim = nightly * .72, nc = [22, 22, 54], g = (h, far = 0) => mix(mix(hex(h), B, far), nc, dim), Lc = (s, au, w, sp) => { let c = hex(s); c = mix(c, hex(au), autumn); c = mix(c, hex(w), winter); return mix(c, hex(sp), spring * .6); };
@@ -730,6 +733,7 @@ function shelf() { const box = $('stones'); box.replaceChildren(); $('big').hidd
 $('openShelf').onclick = () => { load(); picked = null; shelf(); $('shelf').showModal(); };
 $('drop').onclick = () => { const s = picked, i = stones.indexOf(s); if (i < 0) return; stones.splice(i, 1); store(); picked = null; shelf(); note('Removed', 'Undo', () => { stones.splice(i, 0, s); store(); shelf(); }); };
 $('openHow').onclick = () => $('how').showModal();
+$('about').hidden = self !== top;   // the about page shows this app inside a phone, where the link would only go round in circles
 document.querySelectorAll('dialog').forEach(d => { d.addEventListener('click', e => { if (e.target === d || e.target.closest('.shut')) d.close(); }); });
 let noting = 0;
 function note(words, act, run) { const n = $('note'); n.replaceChildren(words); if (act) { const b = document.createElement('button'); b.textContent = act; b.onclick = () => { run(); n.classList.remove('show'); }; n.append(b); } const host = document.querySelector('dialog[open]') || document.body; host.append(n); n.classList.add('show'); clearTimeout(noting); noting = setTimeout(() => n.classList.remove('show'), act ? 5000 : 1900); }
