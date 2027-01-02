@@ -8,7 +8,7 @@ Seventeen small interactive tools, trackers, and generators: thirteen in this re
 |---|---|---|
 | TyQuest Retro | [tyquest/](tyquest/) | A pixel task tracker made for Tyler, with room-code sync. |
 | Tamago Pass | [tamagotchi-password-gen/](tamagotchi-password-gen/) | A password generator raised like a virtual pet. |
-| Password Geode | [password-geode/](password-geode/) | A password strength assay that cracks open a crystal geode. |
+| Password Geode | [password-geode/](password-geode/) | A raccoon tries to crack your password while the ages fly by. Shows how long it holds, and makes strong ones. |
 
 
 | Mobile Preview | [mobile-render/](mobile-render/) | Preview pages inside an iPhone 14 Pro frame. |
