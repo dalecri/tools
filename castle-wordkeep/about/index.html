@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-world="moon">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wordkeep — a quiet castle for writing</title>
+<meta name="description" content="Write, and the windows light. A quiet castle that grows with your words.">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{--void:#1F150E;--surface:#2A1E14;--text:#F2E6D6;--muted:#B99B7C;--line:#4A3521;--accent:#E8873A;--on-accent:#1F150E;--head:'Alpha Lyrae','Space Mono',ui-monospace,monospace;--body:'Space Mono',ui-monospace,monospace}
+html[data-world="dawn"]{--void:#F4EDDB;--surface:#FFFBF0;--text:#3A3226;--muted:#8A7A56;--line:#DCCB9C;--accent:#B5862A;--on-accent:#FFFBF0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--void);color:var(--text);font-family:var(--body);font-size:17px;line-height:1.6;transition:background .6s,color .6s}
+h1,h2{font-family:var(--head);font-weight:500;line-height:1.15;margin:0 0 .4em}
+h1{font-size:clamp(38px,6vw,64px)}h2{font-size:clamp(28px,4vw,42px)}
+p{margin:0 0 1em;color:var(--muted);max-width:34em}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.mark{font-family:var(--head);font-size:20px;letter-spacing:.02em}
+.mark b{color:var(--accent);font-weight:500}
+.pill{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 22px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-family:var(--body);font-size:15px;text-decoration:none;cursor:pointer;transition:transform .15s,background .3s}
+.pill:active{transform:scale(.97)}
+.pill.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding:6vh 0 10vh}
+.hero img{width:100%;border-radius:28px;border:1px solid var(--line)}
+.scene{padding:8vh 0;border-top:1px solid var(--line)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.demo{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:26px}
+.demo textarea{width:100%;min-height:150px;background:transparent;border:0;outline:0;resize:vertical;color:var(--text);font-family:var(--body);font-size:16px;line-height:1.7}
+.demo .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:14px;margin-top:10px}
+.windows{display:grid;grid-template-columns:repeat(10,1fr);gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:30px}
+.win{aspect-ratio:3/4;border-radius:6px 6px 2px 2px;background:var(--void);border:1px solid var(--line);transition:background .5s,box-shadow .5s}
+.win.lit{background:#FFD98A;box-shadow:0 0 18px rgba(255,190,90,.55)}
+.seg{display:inline-flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px}
+.seg button{min-height:46px;padding:8px 20px;border-radius:999px;border:0;background:transparent;color:var(--muted);font-family:var(--body);font-size:15px;cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--on-accent);font-weight:700}
+.phone{width:min(340px,86vw);margin:0 auto;border:1px solid var(--line);border-radius:44px;padding:14px;background:var(--surface)}
+.phone img{width:100%;border-radius:32px;display:block}
+.center{text-align:center}.center p{margin-left:auto;margin-right:auto}
+.facts{list-style:none;margin:0;padding:0}
+.facts li{padding:18px 4px;border-bottom:1px solid var(--line);font-size:18px}
+footer{padding:8vh 0 10vh;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;color:var(--muted);font-size:14px}
+.font-credit{opacity:.75}
+@media(max-width:760px){.hero,.split{grid-template-columns:1fr}.hero{padding-top:3vh}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="mark"><b>♜</b> wordkeep</span>
+  <a class="pill" href="../">Open Wordkeep</a>
+</header>
+
+<section class="hero">
+  <div>
+    <h1>Write, and the windows light.</h1>
+    <p>Wordkeep is a quiet castle for writing. Every sentence you keep lights a window, and the keep grows as your words do.</p>
+    <a class="pill primary" href="../">Open Wordkeep</a>
+  </div>
+  <img src="castle.png" alt="A voxel castle on a snowy island at night, its windows lit">
+</section>
+
+<section class="scene">
+  <div class="split">
+    <div>
+      <h2>Try a few sentences.</h2>
+      <p>This is a small demo keep. Write in it, and watch the windows.</p>
+      <p><button class="pill" id="reset" type="button">Start over</button></p>
+    </div>
+    <div>
+      <div class="demo">
+        <textarea id="write" aria-label="Demo writing">Beyond the last bend in the river, a little island held its breath. There was a house there, or the beginning of one.</textarea>
+        <div class="meta"><span><b id="words">0</b> words</span><span id="lit">0 of 30 windows lit</span></div>
+      </div>
+      <div class="windows" id="windows" aria-hidden="true" style="margin-top:18px"></div>
+    </div>
+  </div>
+</section>
+
+<section class="scene">
+  <div class="split">
+    <div>
+      <h2>Choose its architecture.</h2>
+      <p>Citadel, Abbey, or Sky palace. The same words, a different keep.</p>
+      <div class="seg" id="arch" role="group" aria-label="Architecture">
+        <button type="button" data-a="citadel" class="on">Citadel</button>
+        <button type="button" data-a="abbey">Abbey</button>
+        <button type="button" data-a="sky">Sky palace</button>
+      </div>
+    </div>
+    <div>
+      <h2>And its world.</h2>
+      <p>Moon, lamp, dawn, sun, snow. The light follows your clock, or your mood.</p>
+      <div class="seg" id="world" role="group" aria-label="World">
+        <button type="button" data-w="moon" class="on">Moon</button>
+        <button type="button" data-w="dawn">Dawn</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="scene center">
+  <h2>This one is the real app.</h2>
+  <p>Tap the keep to step inside. Your writing stays on your device.</p>
+  <div class="phone"><a href="../" aria-label="Open the real Wordkeep app"><img src="castle.png" alt="Wordkeep castle, tap to open the real app"></a></div>
+  <p style="margin-top:26px"><a class="pill primary" href="../">Open Wordkeep</a></p>
+  <p><a href="../">Or open it in a full tab</a></p>
+</section>
+
+<section class="scene">
+  <h2>The quiet facts.</h2>
+  <ul class="facts">
+    <li>Free, with no account.</li>
+    <li>Your keeps stay on your device.</li>
+    <li>Sentences light windows; the castle grows with your words.</li>
+    <li>Three architectures, and worlds that follow the clock.</li>
+    <li>Export a keep as text, as a picture, or back up all of them.</li>
+  </ul>
+</section>
+
+<footer>
+  <span>Wordkeep</span>
+  <span class="font-credit">Set in Alpha Lyrae and Space Mono.</span>
+  <span>Made by Cristobal</span>
+</footer>
+</div>
+<script>
+const TOTAL=30, box=document.getElementById('windows'), ta=document.getElementById('write');
+for(let i=0;i<TOTAL;i++){const d=document.createElement('div');d.className='win';box.appendChild(d)}
+const seed=ta.value;
+function update(){
+  const words=ta.value.trim()?ta.value.trim().split(/\s+/).length:0;
+  const sentences=(ta.value.match(/[.!?…]+/g)||[]).length;
+  const lit=Math.min(TOTAL,sentences*3+Math.floor(words/25));
+  document.getElementById('words').textContent=words;
+  document.getElementById('lit').textContent=lit+' of '+TOTAL+' windows lit';
+  [...box.children].forEach((w,i)=>w.classList.toggle('lit',i<lit));
+}
+ta.addEventListener('input',update);update();
+document.getElementById('reset').addEventListener('click',()=>{ta.value=seed;update();ta.focus()});
+function seg(id,fn){const el=document.getElementById(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...el.children].forEach(x=>x.classList.toggle('on',x===b));fn(b)})}
+seg('arch',b=>{document.querySelectorAll('.win.lit').forEach(w=>{w.style.background=b.dataset.a==='abbey'?'#B9A9D9':b.dataset.a==='sky'?'#A8D8EA':'#FFD98A'})});
+seg('world',b=>{document.documentElement.dataset.world=b.dataset.w});
+</script>
+</body>
+</html>
